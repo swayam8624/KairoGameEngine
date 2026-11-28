@@ -1,6 +1,7 @@
 #pragma once
 #include "RuntimeStrategy.hpp"
 #include "RuntimeQuestDialogue.hpp"
+#include "RuntimeTowerDefense.hpp"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -50,7 +51,29 @@ namespace kairo::player::detail
             if(!session.Won())throw std::invalid_argument("Story replay does not achieve a complete ending.");
         }
     };
-    using LabProject=std::variant<StrategyProject,StoryProject>;
+    struct DefenseProject
+    {
+        std::vector<std::string> Rows;
+        unsigned Gold=0,Lives=0;
+        std::vector<DefenseWave> Waves;
+        std::vector<LabOrder> Replay;
+        [[nodiscard]] RuntimeTowerDefense Make() const{return RuntimeTowerDefense(Rows,Gold,Lives,Waves);}
+        void Complete(RuntimeTowerDefense& game) const
+        {
+            for(const auto& order:Replay)
+            {
+                bool accepted=true;
+                if(order.Type=="build")accepted=game.Build({order.X,order.Y});
+                else if(order.Type=="upgrade")accepted=game.Upgrade({order.X,order.Y});
+                else if(order.Type=="start")accepted=game.StartWave();
+                else for(unsigned i=0;i<order.Ticks;++i)game.Tick();
+                if(!accepted)throw std::invalid_argument("Defense replay order rejected.");
+            }
+            if(!game.Won()||game.Lives()!=Lives)
+                throw std::invalid_argument("Defense replay must defeat all waves without leaks.");
+        }
+    };
+    using LabProject=std::variant<StrategyProject,StoryProject,DefenseProject>;
     inline void LabRequire(bool ok,const char* message){if(!ok)throw std::invalid_argument(message);}
     inline void LabToken(std::istream& stream,const char* expected)
     {
@@ -124,6 +147,48 @@ namespace kairo::player::detail
                 p.Replay.push_back(std::move(order));
             }
             stream>>std::ws;LabRequire(stream.eof(),"Trailing lab document content.");
+            p.Complete(game);return p;
+        }
+        if(kind=="defense")
+        {
+            DefenseProject p;
+            LabToken(stream,"size");const auto w=LabCount(stream,4,20),h=LabCount(stream,4,16);
+            LabToken(stream,"gold");p.Gold=LabCount(stream,0,200);
+            LabToken(stream,"lives");p.Lives=LabCount(stream,1,20);
+            LabToken(stream,"map");
+            for(unsigned y=0;y<h;++y)
+            {
+                std::string row;
+                LabRequire(bool(stream>>row)&&row.size()==w,"Invalid defense map row.");
+                p.Rows.push_back(std::move(row));
+            }
+            LabToken(stream,"waves");const auto waves=LabCount(stream,1,16);
+            for(unsigned i=0;i<waves;++i)
+            {
+                LabToken(stream,"wave");
+                const auto count=LabCount(stream,1,60),health=LabCount(stream,1,20),interval=LabCount(stream,1,20);
+                p.Waves.push_back({count,health,interval});
+            }
+            auto game=p.Make();
+            LabToken(stream,"replay");const auto n=LabCount(stream,1,128);
+            unsigned ticks=0;
+            for(unsigned i=0;i<n;++i)
+            {
+                LabOrder order;order.Type=LabWord(stream);
+                if(order.Type=="tick")
+                {
+                    order.Ticks=LabCount(stream,1,1000);ticks+=order.Ticks;
+                    LabRequire(ticks<=8000,"Defense replay tick budget exceeded.");
+                }
+                else if(order.Type!="start")
+                {
+                    LabRequire(order.Type=="build"||order.Type=="upgrade","Unknown defense order.");
+                    order.X=static_cast<int>(LabCount(stream,0,w-1));
+                    order.Y=static_cast<int>(LabCount(stream,0,h-1));
+                }
+                p.Replay.push_back(std::move(order));
+            }
+            stream>>std::ws;LabRequire(stream.eof(),"Trailing defense document content.");
             p.Complete(game);return p;
         }
         LabRequire(kind=="story","Unknown lab kind.");
