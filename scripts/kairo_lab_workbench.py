@@ -14,6 +14,33 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 TEMPLATES = {
+    'relay-defense': ('Tower Defense — Relay Defense', '''kairo-lab 1
+kind defense
+size 14 7
+gold 12
+lives 3
+map
+##############
+#............#
+#..P..P..P...#
+#S==========E#
+#...P..P..P..#
+#............#
+##############
+waves 2
+wave 6 3 2
+wave 8 5 2
+replay 9
+build 3 2
+build 6 2
+build 9 2
+start
+tick 100
+upgrade 3 2
+upgrade 6 2
+start
+tick 150
+'''),
     'resource-relay': ('Strategy — Resource Relay', '''kairo-lab 1
 kind strategy
 size 10 6
@@ -178,7 +205,7 @@ def gui(build, renderer):
     host=binary(build)
     window=tk.Tk();window.title('Kairo • Specialized Project Workbench');window.geometry('920x680')
     window.minsize(620,440);window.columnconfigure(0,weight=1);window.rowconfigure(2,weight=1)
-    title=tk.StringVar(value='No project open');status=tk.StringVar(value='Create or open a strategy or story project.')
+    title=tk.StringVar(value='No project open');status=tk.StringVar(value='Create or open a strategy, story or tower-defense project.')
     choices={label:key for key,(label,_) in TEMPLATES.items()}
     selection=tk.StringVar(value=next(iter(choices)))
     toolbar=ttk.Frame(window,padding=10);toolbar.grid(row=0,column=0,sticky='ew')
