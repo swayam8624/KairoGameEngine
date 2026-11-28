@@ -94,8 +94,8 @@ def verify_candidate(folder, target, commit):
     release.require(len(tools) == receipt.get('native_tools_inspected') == expected_tools
                     and len({row['path'] for row in tools}) == expected_tools, 'Unexpected native tool inventory')
     if lab is not None:
-        release.require(isinstance(lab, dict) and lab.get('schema') == 1
-                        and lab.get('projects_validated') == ['keeper-quest','midnight-signal','mining-colony','resource-relay']
+        release.require(isinstance(lab, dict) and lab.get('schema') in (1,2)
+                        and lab.get('projects_validated') == (['keeper-quest','midnight-signal','mining-colony','relay-defense','resource-relay'] if lab.get('schema') == 2 else ['keeper-quest','midnight-signal','mining-colony','resource-relay'])
                         and lab.get('native_graphical_replays') is True
                         and lab.get('renderer') == ('metal' if target == 'macos-arm64' else 'vulkan'),
                         'Missing specialized project qualification')
