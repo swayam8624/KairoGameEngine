@@ -1,4 +1,5 @@
 #include <GLFW/glfw3.h>
+#include "RaceProgress.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -40,6 +41,8 @@ namespace
         std::optional<std::filesystem::path> Screenshot;
         bool Replace = false;
         bool Smoke = false;
+        bool DriveSmoke = false;
+        bool Validate = false;
         kairo::renderer::GraphicsBackend Backend =
             kairo::renderer::GraphicsBackend::Automatic;
     };
@@ -53,6 +56,8 @@ namespace
             const std::string_view argument = argv[index];
             if (argument == "--smoke")
                 result.Smoke = true;
+            else if (argument == "--drive-smoke") { result.Smoke = true; result.DriveSmoke = true; }
+            else if (argument == "--validate") result.Validate = true;
             else if (argument == "--screenshot")
             {
                 if (++index >= argc)
@@ -88,6 +93,8 @@ namespace
         }
         if (result.Replace && !result.PackageProfile)
             throw std::invalid_argument("--replace requires --package.");
+        if (result.Validate && (result.Smoke || result.PackageProfile || result.Screenshot))
+            throw std::invalid_argument("--validate cannot be combined with execution or packaging.");
         if (result.Smoke && result.PackageProfile)
             throw std::invalid_argument("--smoke and --package are mutually exclusive.");
         return result;
@@ -109,12 +116,6 @@ namespace
             throw std::invalid_argument(
                 "Missing required entity tagged '" + std::string(tag) + "'.");
         return *found;
-    }
-
-    [[nodiscard]] Quatf StartRotation() noexcept
-    {
-        // Upstream pmndrs/racing-game: rotation.y = PI / 2 + 0.35.
-        return { 0.0f, 0.81941986f, 0.0f, 0.57319377f };
     }
 
     class ArcadeCarDriver final : public kairo::player::RuntimeFixedStepListener
@@ -215,18 +216,18 @@ namespace
     void ResetCar(
         kairo::engine::Scene& scene,
         kairo::player::RuntimePhysicsBridge& physics,
-        Entity car)
+        Entity car, const Vec3f& position, const Quatf& rotation)
     {
-        physics.SetEntityPosition(car, { -110.0, 0.75, 220.0 });
+        physics.SetEntityPosition(car, { position.x, position.y, position.z });
         const auto bodyID = physics.BodyFor(car);
         if (!bodyID)
             throw std::runtime_error("Cannot reset KAIRO Racing car without a physics body.");
 
         auto& state = physics.World().Bodies().at(*bodyID).State;
-        state.Rotation = StartRotation();
+        state.Rotation = rotation;
         state.LinearVelocity = {};
         state.AngularVelocity = {};
-        scene.Transform(car).Local.Rotation = StartRotation();
+        scene.Transform(car).Local.Rotation = rotation;
     }
 
     void UpdateRaceCamera(
@@ -319,6 +320,14 @@ int main(int argc, char** argv)
             throw std::invalid_argument(
                 "KAIRO Racing player car requires a rigid body and collider.");
 
+        const auto spawn = scene.Transform(car).Local.Translation;
+        const auto spawnRotation = scene.Transform(car).Local.Rotation;
+        if (arguments.Validate)
+        {
+            std::cout << "Native racing project validation passed.\n";
+            return 0;
+        }
+
         if (arguments.PackageProfile)
         {
             const auto package = kairo::player::PackageRuntimeProject(project, {
@@ -346,7 +355,7 @@ int main(int argc, char** argv)
             }));
         if (trackDraws == 0u)
             throw std::runtime_error(
-                "PMNDRS track imported but produced zero KAIRO render draws.");
+                "Authored track produced zero KAIRO render draws.");
 
         std::cout
             << "KAIRO Racing render extraction: "
@@ -359,11 +368,26 @@ int main(int argc, char** argv)
 
         renderer.SubmitRenderScene(initialRenderScene);
         renderer.SetCameraPose(renderBridge.CameraPose());
-        ResetCar(scene, physics, car);
+        ResetCar(scene, physics, car, spawn, spawnRotation);
+        if (arguments.DriveSmoke)
+        {
+            // Exercise the real fixed-step body and arcade controller before
+            // the rendered capture. Do not teleport or fake movement.
+            const auto before = scene.WorldTransform(car).Translation;
+            driver.SetDrive(0.0f, 1.0f);
+            for (unsigned step=0; step<60; ++step)
+                (void)physics.Advance(1.0f/60.0f, &driver);
+            const auto after = scene.WorldTransform(car).Translation;
+            const float dx=after.x-before.x, dz=after.z-before.z;
+            if (!std::isfinite(dx)||!std::isfinite(dz)||dx*dx+dz*dz<0.25f)
+                throw std::runtime_error("Native racing drive smoke: car did not move.");
+            std::cout << "Native racing fixed-step movement passed.\n";
+            driver.SetDrive(0.0f, 0.0f);
+            ResetCar(scene, physics, car, spawn, spawnRotation);
+        }
 
         bool overviewCamera = false;
-        bool checkpointPassed = false;
-        std::uint32_t lap = 0u;
+        kairo::racing::RaceProgress race;
         auto lapStart = std::chrono::steady_clock::now();
         auto previousFrame = std::chrono::steady_clock::now();
         unsigned smokeFrames = 0u;
@@ -385,8 +409,8 @@ int main(int argc, char** argv)
 
             if (input.Action("Reset").Pressed)
             {
-                ResetCar(scene, physics, car);
-                checkpointPassed = false;
+                ResetCar(scene, physics, car, spawn, spawnRotation);
+                race.ResetAttempt();
                 lapStart = std::chrono::steady_clock::now();
             }
 
@@ -418,30 +442,31 @@ int main(int argc, char** argv)
                 if (other == start)
                 {
                     lapStart = std::chrono::steady_clock::now();
-                    checkpointPassed = false;
+                    (void)race.Enter(kairo::racing::Gate::Start);
                     std::cout << "KAIRO Racing: timer started.\n";
                 }
                 else if (other == checkpoint)
                 {
-                    checkpointPassed = true;
-                    std::cout << "KAIRO Racing: checkpoint.\n";
+                    (void)race.Enter(kairo::racing::Gate::Checkpoint);
+                    if (race.CheckpointPassed()) std::cout << "KAIRO Racing: checkpoint.\n";
                 }
-                else if (other == finish && checkpointPassed)
+                else if (other == finish && race.Enter(kairo::racing::Gate::Finish))
                 {
-                    ++lap;
                     const auto completed = std::chrono::steady_clock::now();
                     const double seconds =
                         std::chrono::duration<double>(completed - lapStart).count();
-                    std::cout << "KAIRO Racing: lap " << lap << " completed in "
+                    std::cout << "KAIRO Racing: lap " << race.Laps() << " completed in "
                               << std::fixed << std::setprecision(3)
                               << seconds << " seconds.\n";
-                    checkpointPassed = false;
                     lapStart = completed;
                 }
             }
 
             if (scene.WorldTransform(car).Translation.y < -20.0f)
-                ResetCar(scene, physics, car);
+            {
+                ResetCar(scene, physics, car, spawn, spawnRotation);
+                race.ResetAttempt();
+            }
 
             UpdateRaceCamera(scene, physics, car, camera, overviewCamera);
             renderer.SetCameraPose(renderBridge.CameraPose());
@@ -451,9 +476,9 @@ int main(int argc, char** argv)
             title << project.Descriptor().Name << " | "
                   << std::fixed << std::setprecision(0)
                   << driver.SpeedMetresPerSecond() * 3.6f << " km/h"
-                  << " | Lap " << (lap + 1u)
+                  << " | Lap " << (race.Laps() + 1u)
                   << " | "
-                  << (checkpointPassed ? "Checkpoint OK" : "Checkpoint pending")
+                  << (race.CheckpointPassed() ? "Checkpoint OK" : "Checkpoint pending")
                   << " | "
                   << (overviewCamera ? "Overview" : "Chase");
             glfwSetWindowTitle(
