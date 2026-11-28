@@ -66,7 +66,7 @@ class Hub(ttk.Frame):
         ttk.Button(nav, text="New project", command=lambda: self.show("new")).pack(fill="x", pady=3)
         ttk.Button(nav, text="Settings", command=lambda: self.show("settings")).pack(fill="x", pady=3)
         ttk.Button(nav, text="Game installer…", command=self.open_game_installer).pack(fill="x", pady=3)
-        ttk.Button(nav, text="Strategy & story…", command=self.open_lab_workbench).pack(fill="x", pady=3)
+        ttk.Button(nav, text="Strategy / story / defense…", command=self.open_lab_workbench).pack(fill="x", pady=3)
         ttk.Button(nav, text="Racing…", command=self.open_racing_workbench).pack(fill="x", pady=3)
         self.content = ttk.Frame(self, style="Hub.TFrame")
         self.content.grid(row=1, column=1, sticky="nsew")
@@ -407,7 +407,7 @@ class Hub(ttk.Frame):
                 [sys.executable, "-B", str(script.resolve()), "--build", str(Path(self.build.get()).resolve()),
                  "--renderer", renderer], cwd=self.root, stdout=self.log, stderr=subprocess.STDOUT)
             self.process_label = "Specialized Project Workbench"
-            self.status.set("Strategy and story workbench running.")
+            self.status.set("Strategy, story and defense workbench running.")
             self.update_project_actions()
             self.after(100, self.poll_project_tool)
         except (OSError, ValueError) as error:
