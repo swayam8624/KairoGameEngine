@@ -11,6 +11,12 @@ on:
       - 'scripts/tests/test_game_installer_tk.py'
       - 'scripts/kairo_hub_core.py'
       - 'scripts/kairo_template_variants.py'
+      - 'scripts/kairo_lab_workbench.py'
+      - 'scripts/tests/test_authored_lab_projects.py'
+      - 'scripts/tests/authored_lab_replay.cpp'
+      - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
+      - 'Runtime/KairoPlayer/RuntimeGameLabView.hpp'
+      - 'Runtime/KairoPlayer/GameLab.cpp'
       - 'scripts/tests/test_expanded_catalog.py'
       - 'scripts/tests/template_game_replay.cpp'
       - 'Samples/**'
@@ -53,3 +59,6 @@ jobs:
 
       - name: Create all 22 catalog projects and replay new worlds using C++23
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_expanded_catalog.py -v
+
+      - name: Replay all four authored strategy and story projects and reject invalid edits
+        run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_authored_lab_projects.py -v
