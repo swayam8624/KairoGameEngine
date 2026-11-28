@@ -79,7 +79,18 @@ def verify_candidate(folder, target, commit):
                     'Native import inventory target differs')
     tools = imports.get('tools', [])
     lab = receipt.get('specialized_project_validation')
-    expected_tools = 8 if lab is not None else 7
+    race = receipt.get('racing_project_validation')
+    expected_tools = 9 if race is not None else (8 if lab is not None else 7)
+    if race is not None:
+        release.require(lab is not None and isinstance(race,dict) and race.get('schema')==1
+                        and race.get('project')=='checkpoint-sprint'
+                        and race.get('project_owned_executable_validated') is True
+                        and race.get('native_movement_and_capture') is True
+                        and race.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing native racing qualification')
+        race_suffix = '.exe' if target.startswith('windows-') else ''
+        release.require(any(row['path']=='build/game-clang/Samples/KairoRacingGame/KairoRacingGame'+race_suffix for row in tools),
+                        'Racing host missing')
     release.require(len(tools) == receipt.get('native_tools_inspected') == expected_tools
                     and len({row['path'] for row in tools}) == expected_tools, 'Unexpected native tool inventory')
     if lab is not None:
