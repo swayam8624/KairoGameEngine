@@ -21,7 +21,7 @@ namespace
 {
     using namespace kairo::player::detail;
     using namespace kairo::renderer;
-    enum class Mode{Platformer,Strategy,RPG,Animation,Story};
+    enum class Mode{Platformer,Strategy,RPG,Animation,Story,Defense};
     // Capture only the actual renderer output, never a synthetic CPU image.
     ViewportCapture Capture(RendererRuntime& renderer)
     {
@@ -62,10 +62,13 @@ int main(int argc,char** argv)
         }
         std::optional<LabProject> project;
         std::optional<StorySession> story;
+        std::optional<RuntimeTowerDefense> defense;
+        DefenseCell defenseCursor{};
         if(projectPath)
         {
             project=LoadLabProject(*projectPath);
             if(std::holds_alternative<StrategyProject>(*project))mode=Mode::Strategy;
+            else if(std::holds_alternative<DefenseProject>(*project)) {mode=Mode::Defense;defense=std::get<DefenseProject>(*project).Make();}
             else {mode=Mode::Story;story=std::get<StoryProject>(*project).Make();}
         }
         if(validate)
@@ -86,7 +89,7 @@ int main(int argc,char** argv)
         {
             const auto rects=mode==Mode::Platformer?PlatformerView(platformer,w,h):
                 mode==Mode::Strategy?StrategyView(strategy,selected,cursor,w,h):
-                mode==Mode::Animation?AnimationView(phase,w,h):mode==Mode::Story?StoryView(*story,w,h):QuestView(quest,w,h);
+                mode==Mode::Animation?AnimationView(phase,w,h):mode==Mode::Story?StoryView(*story,w,h):mode==Mode::Defense?DefenseView(*defense,defenseCursor,w,h):QuestView(quest,w,h);
             // The CPU regression exercises these exact rectangles. The only
             // backend-specific step here is translation to the native API.
             std::vector<ViewportOverlayRect> native;native.reserve(rects.size());
@@ -94,7 +97,7 @@ int main(int argc,char** argv)
                 static_cast<std::uint32_t>(r.Box.W),static_cast<std::uint32_t>(r.Box.H),r.Tint});
             renderer.SetViewportOverlay(native);
         };
-        const auto won=[&](){return mode==Mode::Platformer?platformer.Current().Won:mode==Mode::Strategy?strategy.Won():mode==Mode::Animation?SamplePoseLab(phase).Reached:mode==Mode::Story?story->Won():quest.Book().Won();};
+        const auto won=[&](){return mode==Mode::Platformer?platformer.Current().Won:mode==Mode::Strategy?strategy.Won():mode==Mode::Animation?SamplePoseLab(phase).Reached:mode==Mode::Story?story->Won():mode==Mode::Defense?defense->Won():quest.Book().Won();};
         publish(initialWidth,initialHeight);
         if(smoke)
         {
@@ -111,6 +114,7 @@ int main(int argc,char** argv)
                 else {strategy.Move(0,{2,1});strategy.Gather(1,{8,1});for(int i=0;i<100;++i)strategy.Tick();}
             }
             else if(mode==Mode::Story)std::get<StoryProject>(*project).Complete(*story);
+            else if(mode==Mode::Defense)std::get<DefenseProject>(*project).Complete(*defense);
             else if(mode==Mode::Animation)
             {
                 // Phase zero is outside reach; this phase is reachable.
@@ -131,7 +135,7 @@ int main(int argc,char** argv)
         auto* window=renderer.NativeWindow().NativeHandle();
         glfwSetWindowTitle(window,mode==Mode::Platformer?"Platformer: A/D Space, R reset, Esc":
             mode==Mode::Strategy?"Strategy: 1/2 select, arrows cursor, M move, G gather, Esc":
-            mode==Mode::Animation?"Animation: source, retarget, IK, Space pause, R reset, Esc":mode==Mode::Story?"Story: 1/2 choose, R restart, Esc":"RPG: 1/2 choose, S save, L load, Esc");
+            mode==Mode::Animation?"Animation: source, retarget, IK, Space pause, R reset, Esc":mode==Mode::Story?"Story: 1/2 choose, R restart, Esc":mode==Mode::Defense?"Defense: arrows cursor, B build, U upgrade, Space wave, R restart, Esc":"RPG: 1/2 choose, S save, L load, Esc");
         RuntimeFrameClock clock;const auto start=std::chrono::steady_clock::now();double accumulator=0;
         std::array<MenuEdge,11> edges;bool paused=false;
         std::uint32_t lastW=initialWidth,lastH=initialHeight;
@@ -177,6 +181,19 @@ int main(int argc,char** argv)
                 if(press(0,GLFW_KEY_SPACE))paused=!paused;
                 if(press(1,GLFW_KEY_R))phase=0.;
                 if(!paused)phase=std::fmod(phase+dt,6.283185307179586);
+            }
+            else if(mode==Mode::Defense)
+            {
+                if(press(0,GLFW_KEY_LEFT))defenseCursor.X=std::max(0,defenseCursor.X-1);
+                if(press(1,GLFW_KEY_RIGHT))defenseCursor.X=std::min(defense->Width()-1,defenseCursor.X+1);
+                if(press(2,GLFW_KEY_UP))defenseCursor.Y=std::max(0,defenseCursor.Y-1);
+                if(press(3,GLFW_KEY_DOWN))defenseCursor.Y=std::min(defense->Height()-1,defenseCursor.Y+1);
+                if(press(4,GLFW_KEY_B))(void)defense->Build(defenseCursor);
+                if(press(5,GLFW_KEY_U))(void)defense->Upgrade(defenseCursor);
+                if(press(6,GLFW_KEY_SPACE))(void)defense->StartWave();
+                if(press(7,GLFW_KEY_R)){defense=std::get<DefenseProject>(*project).Make();accumulator=0;}
+                accumulator+=dt;
+                while(accumulator>=.25){defense->Tick();accumulator-=.25;}
             }
             else if(mode==Mode::Story)
             {
