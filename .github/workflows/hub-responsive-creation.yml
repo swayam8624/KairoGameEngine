@@ -12,6 +12,10 @@ on:
       - 'scripts/kairo_hub_core.py'
       - 'scripts/kairo_template_variants.py'
       - 'scripts/kairo_lab_workbench.py'
+      - 'scripts/kairo_racing_workbench.py'
+      - 'scripts/tests/test_racing_template.py'
+      - 'Samples/KairoRacingGame/RaceProgress*'
+      - 'Samples/CheckpointSprint/**'
       - 'scripts/tests/test_authored_lab_projects.py'
       - 'scripts/tests/authored_lab_replay.cpp'
       - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
@@ -62,3 +66,6 @@ jobs:
 
       - name: Replay all four authored strategy and story projects and reject invalid edits
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_authored_lab_projects.py -v
+
+      - name: Verify native race progression and first-party project transactions
+        run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_racing_template.py -v
