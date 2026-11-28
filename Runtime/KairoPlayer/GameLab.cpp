@@ -3,6 +3,7 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include "RuntimeGameLabView.hpp"
+#include "RuntimeLabProject.hpp"
 #include "RuntimeQuestSave.hpp"
 #include "RuntimeMenuFocus.hpp"
 #include "RuntimeFrameClock.hpp"
@@ -20,7 +21,7 @@ namespace
 {
     using namespace kairo::player::detail;
     using namespace kairo::renderer;
-    enum class Mode{Platformer,Strategy,RPG,Animation};
+    enum class Mode{Platformer,Strategy,RPG,Animation,Story};
     // Capture only the actual renderer output, never a synthetic CPU image.
     ViewportCapture Capture(RendererRuntime& renderer)
     {
@@ -42,7 +43,8 @@ int main(int argc,char** argv)
 {
     try
     {
-        Mode mode=Mode::Platformer;bool smoke=false;
+        Mode mode=Mode::Platformer;bool smoke=false,validate=false;
+        std::optional<std::filesystem::path> projectPath;
         GraphicsBackend backend=GraphicsBackend::Automatic;
         std::filesystem::path save="quest-lab.ksave";
         for(int i=1;i<argc;++i)
@@ -52,9 +54,24 @@ int main(int argc,char** argv)
             else if(arg=="--rpg")mode=Mode::RPG;
             else if(arg=="--animation")mode=Mode::Animation;
             else if(arg=="--smoke")smoke=true;
+            else if(arg=="--validate")validate=true;
+            else if(arg=="--project"&&i+1<argc)projectPath=argv[++i];
             else if(arg=="--renderer"&&i+1<argc)backend=ParseGraphicsBackend(argv[++i]);
             else if(arg=="--save"&&i+1<argc)save=argv[++i];
             else throw std::invalid_argument("Usage: KairoGameLab [--strategy|--rpg|--animation] [--renderer vulkan|metal] [--smoke] [--save path]");
+        }
+        std::optional<LabProject> project;
+        std::optional<StorySession> story;
+        if(projectPath)
+        {
+            project=LoadLabProject(*projectPath);
+            if(std::holds_alternative<StrategyProject>(*project))mode=Mode::Strategy;
+            else {mode=Mode::Story;story=std::get<StoryProject>(*project).Make();}
+        }
+        if(validate)
+        {
+            if(!project)throw std::invalid_argument("--validate requires --project");
+            std::cout<<"Native authored lab validation passed\n";return 0;
         }
         RendererRuntime renderer({"Kairo Game Lab",960,540,!smoke,backend});
         if(!renderer.SupportsViewportOverlay())throw std::runtime_error("Game lab requires Vulkan or Metal overlay support.");
@@ -63,13 +80,13 @@ int main(int argc,char** argv)
         if(!initialWidth||!initialHeight)throw std::runtime_error("Game lab framebuffer unavailable.");
         renderer.ResizeViewport(initialWidth,initialHeight);renderer.SubmitRenderScene(RenderScene{});
         RuntimePlatformer platformer(PlatformerDemoLevel());
-        RuntimeStrategy strategy(StrategyDemoLevel());QuestLab quest;
-        std::size_t selected=0;StrategyCell cursor{2,1};double phase=0.;
+        RuntimeStrategy strategy=project&&mode==Mode::Strategy?std::get<StrategyProject>(*project).Make():RuntimeStrategy(StrategyDemoLevel());QuestLab quest;
+        std::size_t selected=0;StrategyCell cursor=strategy.Units().front().Position;double phase=0.;
         const auto publish=[&](unsigned w,unsigned h)
         {
             const auto rects=mode==Mode::Platformer?PlatformerView(platformer,w,h):
                 mode==Mode::Strategy?StrategyView(strategy,selected,cursor,w,h):
-                mode==Mode::Animation?AnimationView(phase,w,h):QuestView(quest,w,h);
+                mode==Mode::Animation?AnimationView(phase,w,h):mode==Mode::Story?StoryView(*story,w,h):QuestView(quest,w,h);
             // The CPU regression exercises these exact rectangles. The only
             // backend-specific step here is translation to the native API.
             std::vector<ViewportOverlayRect> native;native.reserve(rects.size());
@@ -77,7 +94,7 @@ int main(int argc,char** argv)
                 static_cast<std::uint32_t>(r.Box.W),static_cast<std::uint32_t>(r.Box.H),r.Tint});
             renderer.SetViewportOverlay(native);
         };
-        const auto won=[&](){return mode==Mode::Platformer?platformer.Current().Won:mode==Mode::Strategy?strategy.Won():mode==Mode::Animation?SamplePoseLab(phase).Reached:quest.Book().Won();};
+        const auto won=[&](){return mode==Mode::Platformer?platformer.Current().Won:mode==Mode::Strategy?strategy.Won():mode==Mode::Animation?SamplePoseLab(phase).Reached:mode==Mode::Story?story->Won():quest.Book().Won();};
         publish(initialWidth,initialHeight);
         if(smoke)
         {
@@ -90,9 +107,10 @@ int main(int argc,char** argv)
             }
             else if(mode==Mode::Strategy)
             {
-                strategy.Move(0,{2,1});strategy.Gather(1,{8,1});
-                for(int i=0;i<100;++i)strategy.Tick();
+                if(project)std::get<StrategyProject>(*project).Complete(strategy);
+                else {strategy.Move(0,{2,1});strategy.Gather(1,{8,1});for(int i=0;i<100;++i)strategy.Tick();}
             }
+            else if(mode==Mode::Story)std::get<StoryProject>(*project).Complete(*story);
             else if(mode==Mode::Animation)
             {
                 // Phase zero is outside reach; this phase is reachable.
@@ -113,7 +131,7 @@ int main(int argc,char** argv)
         auto* window=renderer.NativeWindow().NativeHandle();
         glfwSetWindowTitle(window,mode==Mode::Platformer?"Platformer: A/D Space, R reset, Esc":
             mode==Mode::Strategy?"Strategy: 1/2 select, arrows cursor, M move, G gather, Esc":
-            mode==Mode::Animation?"Animation: source, retarget, IK, Space pause, R reset, Esc":"RPG: 1/2 choose, S save, L load, Esc");
+            mode==Mode::Animation?"Animation: source, retarget, IK, Space pause, R reset, Esc":mode==Mode::Story?"Story: 1/2 choose, R restart, Esc":"RPG: 1/2 choose, S save, L load, Esc");
         RuntimeFrameClock clock;const auto start=std::chrono::steady_clock::now();double accumulator=0;
         std::array<MenuEdge,11> edges;bool paused=false;
         std::uint32_t lastW=initialWidth,lastH=initialHeight;
@@ -147,9 +165,9 @@ int main(int argc,char** argv)
                 if(press(0,GLFW_KEY_1))selected=0;
                 if(press(1,GLFW_KEY_2))selected=1;
                 if(press(2,GLFW_KEY_LEFT))cursor.X=std::max(0,cursor.X-1);
-                if(press(3,GLFW_KEY_RIGHT))cursor.X=std::min(9,cursor.X+1);
+                if(press(3,GLFW_KEY_RIGHT))cursor.X=std::min(static_cast<int>(strategy.Rows().front().size())-1,cursor.X+1);
                 if(press(4,GLFW_KEY_UP))cursor.Y=std::max(0,cursor.Y-1);
-                if(press(5,GLFW_KEY_DOWN))cursor.Y=std::min(5,cursor.Y+1);
+                if(press(5,GLFW_KEY_DOWN))cursor.Y=std::min(static_cast<int>(strategy.Rows().size())-1,cursor.Y+1);
                 if(press(6,GLFW_KEY_M)&&strategy.Rows()[cursor.Y][cursor.X]=='.')strategy.Move(selected,cursor);
                 if(press(7,GLFW_KEY_G)&&strategy.Rows()[cursor.Y][cursor.X]=='R'&&strategy.Stock(cursor))strategy.Gather(selected,cursor);
                 accumulator+=dt;while(accumulator>=.15){strategy.Tick();accumulator-=.15;}
@@ -159,6 +177,12 @@ int main(int argc,char** argv)
                 if(press(0,GLFW_KEY_SPACE))paused=!paused;
                 if(press(1,GLFW_KEY_R))phase=0.;
                 if(!paused)phase=std::fmod(phase+dt,6.283185307179586);
+            }
+            else if(mode==Mode::Story)
+            {
+                if(press(0,GLFW_KEY_1))(void)story->Choose(0);
+                if(press(1,GLFW_KEY_2))(void)story->Choose(1);
+                if(press(2,GLFW_KEY_R))story=std::get<StoryProject>(*project).Make();
             }
             else
             {
