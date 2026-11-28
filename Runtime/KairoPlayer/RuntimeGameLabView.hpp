@@ -143,4 +143,47 @@ namespace kairo::player::detail
         return rects;
     }
 
+    [[nodiscard]] inline GameLabRects DefenseView(const RuntimeTowerDefense& game,DefenseCell cursor,unsigned w,unsigned h)
+    {
+        const int columns=game.Width()*16,boardHeight=game.Height()*16;
+        RuntimeGridCanvas canvas(w,h,columns,boardHeight+24);
+        GameLabRects rects;
+        AddGameRect(rects,canvas.Rect(0,0,columns,boardHeight+24),{.035f,.055f,.08f});
+        for(int y=0;y<game.Height();++y)for(int x=0;x<game.Width();++x)
+        {
+            const char tile=game.Rows()[y][x];
+            const GameLabColor color=tile=='#'?GameLabColor{.2f,.24f,.30f}:
+                tile=='P'?GameLabColor{.18f,.38f,.42f}:
+                tile=='S'?GameLabColor{.7f,.25f,.2f}:
+                tile=='E'?GameLabColor{.22f,.65f,.38f}:
+                tile=='='?GameLabColor{.38f,.33f,.25f}:GameLabColor{.10f,.15f,.16f};
+            AddGameRect(rects,canvas.Rect(x*16,y*16,15,15),color);
+        }
+        for(const auto& tower:game.Towers())
+        {
+            const auto p=tower.Position;
+            AddGameRect(rects,canvas.Rect(p.X*16+2,p.Y*16+2,12,12),
+                        tower.Level==2?GameLabColor{.28f,.8f,1}:GameLabColor{.85f,.73f,.3f});
+            AddGameRect(rects,canvas.Rect(p.X*16+6,p.Y*16+1,4,8),{.9f,.93f,.95f});
+        }
+        for(const auto& enemy:game.Enemies())
+        {
+            const auto p=game.Path()[enemy.PathIndex];
+            AddGameRect(rects,canvas.Rect(p.X*16+3,p.Y*16+3,10,10),{.9f,.21f,.28f});
+            AddGameRect(rects,canvas.Rect(p.X*16+2,p.Y*16+1,std::min(12,int(enemy.Health)*2),2),{1,.8f,.4f});
+        }
+        const int x=cursor.X*16,y=cursor.Y*16;
+        AddGameRect(rects,canvas.Rect(x,y,16,1),{1,1,1});
+        AddGameRect(rects,canvas.Rect(x,y+15,16,1),{1,1,1});
+        AddGameRect(rects,canvas.Rect(x,y,1,16),{1,1,1});
+        AddGameRect(rects,canvas.Rect(x+15,y,1,16),{1,1,1});
+        const auto status=game.Won()?std::string("ALL WAVES DEFEATED"):
+            game.Lost()?std::string("BASE LOST - R RESTART"):
+            "GOLD "+std::to_string(game.Gold())+" HP "+std::to_string(game.Lives())+
+            " WAVE "+std::to_string(game.Wave())+"/"+std::to_string(game.WaveCount());
+        GameLabText(rects,canvas,3,boardHeight+2,columns-6,status,{1,1,1});
+        GameLabText(rects,canvas,3,boardHeight+13,columns-6,"B BUILD U UPGRADE SPACE WAVE",{.7f,.86f,1});
+        return rects;
+    }
+
 }
