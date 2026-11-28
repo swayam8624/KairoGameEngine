@@ -65,6 +65,25 @@ class HubLayoutTests(unittest.TestCase):
         self.assertGreater(canvas.yview()[0], 0)
         self.assertLessEqual(fields[-1].winfo_rooty() + fields[-1].winfo_height(), canvas.winfo_rooty() + canvas.winfo_height())
 
+    def test_expanded_catalog_search(self):
+        self.window.geometry('850x540')
+        self.hub.template_filter.set('projectile combat')
+        self.window.update()
+        self.assertEqual(self.hub.template.get(), 'shooter')
+        self.assertEqual(self.hub.template_count.get(), '1 of 22 templates')
+        self.hub.template_filter.set('not a real template')
+        self.window.update()
+        self.assertEqual(self.hub.template.get(), '')
+        self.assertEqual(self.hub.template_count.get(), '0 of 22 templates')
+        self.hub.template_filter.set('precision jump')
+        self.window.update()
+        self.assertEqual(self.hub.template.get(), 'jumpcourse')
+        self.hub.template_filter.set('')
+        self.window.update()
+        self.assertEqual(self.hub.template_count.get(), '22 of 22 templates')
+        self.assertEqual(self.hub.template.get(), 'jumpcourse')
+        self.assertTrue(self.hub.create_button.winfo_viewable())
+
     def test_create_button_preserves_real_project_and_recents(self):
         self.window.geometry('850x690')
         self.hub.name.set('GUI Fixture')
