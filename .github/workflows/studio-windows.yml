@@ -7,6 +7,9 @@ on:
       - 'CMakeLists.txt'
       - 'workspace.lock'
       - 'scripts/studio_distribution.py'
+      - 'scripts/kairo_hub_core.py'
+      - 'scripts/kairo_template_variants.py'
+      - 'Samples/**'
       - 'scripts/verify_studio_candidate.py'
       - 'scripts/tests/test_verify_studio_candidate.py'
       - 'scripts/qualify_complete_creator_workflow.py'
@@ -131,7 +134,9 @@ jobs:
           git archive HEAD LICENSE workspace.lock scripts \
             Samples/PlayableVerticalSlice Samples/BeaconRun Samples/KeyGateArena \
             Samples/PlatformerProject Samples/World2DProject Samples/PhysicsWorld2DProject \
-            Samples/SignalVault | tar -xf - -C "$scratch"
+            Samples/SignalVault Samples/CombatArena Samples/EnemyArena Samples/NavigationArena \
+            Samples/VisibleProjectileArena Samples/HealthArena Samples/DoorArena Samples/EventArena \
+            Samples/TriggerArena Samples/AuthoredMenu Samples/MeshParticleArena | tar -xf - -C "$scratch"
           python -B scripts/windows_ci_vulkan_driver.py "$KAIRO_CREATOR_ICD" -- python -B scripts/studio_distribution.py "$scratch" build/studio-msvc studio-windows-evidence \
               --dll-root "$CMAKE_PREFIX_PATH/bin" --notice-engine "$GITHUB_WORKSPACE" \
               --creator-runtime "$KAIRO_CREATOR_VCPKG" --creator-renderer auto

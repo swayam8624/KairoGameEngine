@@ -10,6 +10,11 @@ on:
       - 'scripts/local_runtime_discovery.py'
       - 'scripts/tests/test_game_installer_tk.py'
       - 'scripts/kairo_hub_core.py'
+      - 'scripts/kairo_template_variants.py'
+      - 'scripts/tests/test_expanded_catalog.py'
+      - 'scripts/tests/template_game_replay.cpp'
+      - 'Samples/**'
+      - 'Runtime/KairoPlayer/RuntimeWorld2D.hpp'
       - 'scripts/kairo_project_workflow.py'
       - 'scripts/tests/test_hub_workbench.py'
       - 'scripts/tests/test_workbench_package.py'
@@ -45,3 +50,6 @@ jobs:
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 xvfb-run -a /usr/bin/python3 -B scripts/tests/test_game_installer_tk.py -v
       - name: Exercise fail-closed complete creator evidence gate
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_complete_creator_gate.py -v
+
+      - name: Create all 22 catalog projects and replay new worlds using C++23
+        run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_expanded_catalog.py -v
