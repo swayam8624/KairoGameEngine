@@ -212,11 +212,16 @@ def gui(build, renderer):
         parent=filedialog.askdirectory(parent=window)
         if not parent:return
         name=simpledialog.askstring('Project name','Name the new project',parent=window)
-        if name:submit(lambda:create(choices[selection.get()],parent,name,host),load)
+        if name:
+            key=choices[selection.get()]
+            submit(lambda:create(key,parent,name,host),load)
     def opening():
         path=filedialog.askopenfilename(parent=window,filetypes=[('Kairo Lab','*.klab')])
         if path:
-            try:load(Path(path).resolve(strict=True))
+            try:
+                selected=Path(path)
+                read(selected)
+                load(selected.resolve(strict=True))
             except (ValueError,OSError) as error:status.set(str(error))
     def save():
         project=state['project']
