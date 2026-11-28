@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'Samples/KairoRacingGame/**'
+      - 'Samples/CheckpointSprint/**'
+      - 'scripts/kairo_racing_workbench.py'
       - '.github/workflows/racing-port-*.yml'
       - 'CMakeLists.txt'
       - 'Runtime/KairoPlayer/**'
@@ -51,7 +53,7 @@ jobs:
             KairoRendererVulkanUploadRetirementPolicyTests KairoRendererVulkanInstancingSmoke \
             KairoRealtimeRenderBridgeTests KairoEditorTests \
             KairoEditorPhase4Tests KairoEditorUITests \
-            KairoEditorApp KairoPlayer KairoRacingGame
+            KairoEditorApp KairoPlayer KairoRacingGame KairoRaceProgressTests
       - name: Run Renderer, Editor, and Core regression tests
         shell: bash
         run: |
@@ -65,3 +67,9 @@ jobs:
         shell: bash
         run: |
           ! ctest --test-dir build/ci-clang -N | grep -q '^  Test .*KairoRacing\.'
+
+      - name: Validate and drive the first-party course without upstream assets
+        shell: bash
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ctest --test-dir build/ci-clang \
+            -R '^KairoRacingFirstParty\.' --output-on-failure
