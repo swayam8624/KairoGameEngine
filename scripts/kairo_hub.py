@@ -133,7 +133,15 @@ class Hub(ttk.Frame):
         page = self.pages["new"]
         page.rowconfigure(2, weight=1)
         ttk.Label(page, text="Create a project", style="Heading.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Label(page, text="Choose an authored starter, then name your own copy.", style="Muted.TLabel").grid(row=1, column=0, sticky="w", pady=(3, 12))
+        filters = ttk.Frame(page, style="Hub.TFrame")
+        filters.grid(row=1, column=0, sticky="ew", pady=(3, 12))
+        self.template_filter = tk.StringVar()
+        self.template_count = tk.StringVar(value=f"{len(TEMPLATES)} templates")
+        ttk.Label(filters, text="Find a template", style="Muted.TLabel").pack(side="left", padx=(0, 8))
+        self.template_search = ttk.Entry(filters, textvariable=self.template_filter)
+        self.template_search.pack(side="left", fill="x", expand=True)
+        self.template_search.bind("<Escape>", lambda _event: self.template_filter.set(""))
+        ttk.Label(filters, textvariable=self.template_count, style="Muted.TLabel").pack(side="right", padx=(8, 0))
         # Keep the primary action in a fixed footer. Only the form scrolls,
         # so small windows and larger system fonts cannot hide Create.
         scroll_area = ttk.Frame(page, style="Hub.TFrame")
@@ -151,6 +159,7 @@ class Hub(ttk.Frame):
         form_window = canvas.create_window((0, 0), window=form, anchor="nw")
         form.bind("<Configure>", lambda _event: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda event: canvas.itemconfigure(form_window, width=event.width))
+        self.template_rows = []
         for row, template in enumerate(TEMPLATES):
             frame = ttk.Frame(form, style="Hub.TFrame")
             frame.grid(row=row, column=0, sticky="ew", pady=2)
@@ -159,6 +168,7 @@ class Hub(ttk.Frame):
             if not template.available:
                 radio.configure(state="disabled")
             ttk.Label(frame, text=template.description, style="Muted.TLabel", wraplength=620).pack(anchor="w", padx=24)
+            self.template_rows.append((template, frame))
         row = len(TEMPLATES)
         ttk.Separator(form).grid(row=row, column=0, sticky="ew", pady=10)
         ttk.Label(form, text="Project name").grid(row=row+1, column=0, sticky="w")
@@ -173,6 +183,23 @@ class Hub(ttk.Frame):
         ttk.Label(footer, text="Scroll to view all templates and project fields.", style="Muted.TLabel").pack(side="left")
         self.create_button = ttk.Button(footer, text="Create & open editor", style="Primary.TButton", command=self.create_project)
         self.create_button.pack(side="right")
+        def filter_templates(*_args):
+            query = self.template_filter.get().strip().casefold()
+            visible = []
+            for template, frame in self.template_rows:
+                words = (template.title + " " + template.description + " " + template.key).casefold()
+                if all(word in words for word in query.split()):
+                    frame.grid()
+                    if template.available:
+                        visible.append(template.key)
+                else:
+                    frame.grid_remove()
+            if self.template.get() not in visible:
+                self.template.set(visible[0] if visible else "")
+            self.template_count.set(f"{len(visible)} of {len(TEMPLATES)} templates")
+            canvas.yview_moveto(0)
+        self.template_filter.trace_add("write", filter_templates)
+
 
         def wheel(event):
             if getattr(event, "num", None) == 4:
