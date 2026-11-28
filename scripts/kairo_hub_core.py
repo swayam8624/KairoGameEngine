@@ -27,6 +27,7 @@ class Template:
     sample: str = ""
     layout: str = ""
     available: bool = True
+    variant: str = ""
 
 
 TEMPLATES = (
@@ -38,6 +39,21 @@ TEMPLATES = (
     Template("world2d", "2D Adventure", "Scrolling world, tile layers, animated actors, top-down or platform movement.", sample="World2DProject"),
     Template("physics2d", "2D Physics Playground", "Dynamic props, gravity and collision-material authoring.", sample="PhysicsWorld2DProject"),
     Template("signalvault", "Signal Vault — Complete Game", "A three-stage 2D adventure with authored menus, checkpoints, logic, audio and effects. Customize your own playable copy.", sample="SignalVault"),
+    Template("melee", "3D Melee Combat", "Attack destructible targets; solid cover blocks attacks.", sample="CombatArena"),
+    Template("enemy", "3D Action Arena", "Patrolling enemy, pursuit, melee attacks, health and respawn.", sample="EnemyArena"),
+    Template("navigation", "3D AI Navigation", "Enemy patrol and pathfinding around solid obstacles.", sample="NavigationArena"),
+    Template("shooter", "3D Projectile Combat", "Travelling shots, visible projectile meshes, target damage and cover.", sample="VisibleProjectileArena"),
+    Template("survival", "3D Hazard and Survival", "Hazard damage, health, fall reset and respawn checkpoints.", sample="HealthArena"),
+    Template("doors", "3D Door Puzzle", "Approach-activated physical gates with editable lift settings.", sample="DoorArena"),
+    Template("events", "3D Objective Events", "Collectibles, trigger-based reveal and objective completion markers.", sample="EventArena"),
+    Template("triggers", "3D Interactive World", "Enter and exit proximity zones to change visible objects.", sample="TriggerArena"),
+    Template("menus", "3D Menu and UI Starter", "Playable scene with authored keyboard and pointer-controlled menu.", sample="AuthoredMenu"),
+    Template("particles", "3D Effects Playground", "Playable scene with an authored mesh-particle emitter.", sample="MeshParticleArena"),
+    Template("maze", "2D Maze Puzzle", "Navigate a labyrinth, collect three keys and reach the exit.", sample="World2DProject", variant="maze"),
+    Template("treasure", "2D Collectathon", "Explore island chambers and recover six treasures while avoiding hazards.", sample="World2DProject", variant="treasure"),
+    Template("patrol", "2D Patrol Evasion", "Collect three cores while avoiding moving sentries and hazards.", sample="World2DProject", variant="patrol"),
+    Template("jumpcourse", "2D Precision Jump Course", "Cross a platforming course, jump hazards and collect four cores.", sample="World2DProject", variant="jumpcourse"),
+
 )
 
 
@@ -206,6 +222,9 @@ def create(template_key, name, parent, root=ROOT):
                 else:
                     with file.open("rb") as data:
                         shutil.copyfileobj(data, stream)
+        if template.variant:
+            from kairo_template_variants import apply_variant
+            apply_variant(output, template.variant)
         return descriptor(output / "Project.kproject")
     except BaseException:
         shutil.rmtree(output)
