@@ -95,16 +95,23 @@ jobs:
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          choco install ninja vulkan-sdk -y --no-progress
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { throw 'Hosted runner must provide Ninja' }
           $vcpkg = "$env:VCPKG_INSTALLATION_ROOT"
           if (-not $vcpkg) { $vcpkg = "C:\vcpkg" }
           if (-not (Test-Path $vcpkg)) {
             git clone https://github.com/microsoft/vcpkg.git $vcpkg
           }
           & "$vcpkg\bootstrap-vcpkg.bat" -disableMetrics
-          & "$vcpkg\vcpkg.exe" install glfw3 vulkan-headers vulkan-loader --triplet x64-windows
-          $glslangValidator = Get-ChildItem -Path "C:\VulkanSDK" -Filter glslangValidator.exe -Recurse | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $glslangValidator) { throw "The Vulkan SDK did not provide glslangValidator.exe" }
+          & "$vcpkg\vcpkg.exe" install glfw3 vulkan-headers vulkan-loader 'glslang[tools]' --triplet x64-windows
+          if ($LASTEXITCODE -ne 0) { throw 'vcpkg install failed' }
+          $shaderTools = Join-Path $vcpkg 'installed\x64-windows\tools\glslang'
+          $shaderExe = Join-Path $shaderTools 'glslangValidator.exe'
+          if (-not (Test-Path -LiteralPath $shaderExe -PathType Leaf)) { throw 'vcpkg glslang tools did not supply glslangValidator.exe' }
+          $glslangValidator = Get-Item -LiteralPath $shaderExe
+          $env:Path = "$shaderTools;$vcpkg\installed\x64-windows\bin;$env:Path"
+          & $shaderExe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Shader compiler execution failed' }
           "CMAKE_PREFIX_PATH=$vcpkg\installed\x64-windows" | Out-File -FilePath $env:GITHUB_ENV -Append
           "$vcpkg\installed\x64-windows\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
           $glslangValidator.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append
