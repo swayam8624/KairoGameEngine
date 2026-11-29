@@ -92,7 +92,19 @@ def verify_candidate(folder, target, commit):
                         and fps.get('native_aim_defeat_and_capture') is True
                         and fps.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
                         'Missing first-person aim and capture qualification')
-    expected_tools = 9 if race is not None else (8 if lab is not None else 7)
+    survival = receipt.get('survival_project_validation')
+    expected_tools = 11 if survival is not None else (9 if race is not None else (8 if lab is not None else 7))
+    if survival is not None:
+        release.require(race is not None and isinstance(survival,dict) and survival.get('schema')==1
+                        and survival.get('worlds_validated')==['caves','surface']
+                        and survival.get('user_save_untouched') is True
+                        and survival.get('native_survival_smokes') is True
+                        and survival.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing native survival qualification')
+        suffix = '.exe' if target.startswith('windows-') else ''
+        for name in ('KairoCraftStream','KairoCraftCaves'):
+            release.require(any(row['path']=='build/game-clang/Runtime/KairoPlayer/'+name+suffix for row in tools),
+                            'Survival native host missing')
     if race is not None:
         release.require(lab is not None and isinstance(race,dict) and race.get('schema')==1
                         and race.get('project')=='checkpoint-sprint'
