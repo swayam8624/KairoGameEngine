@@ -78,3 +78,25 @@ scene-authoring format. It uses loopback TCP only. There is no LAN or public
 Internet hosting, remote matchmaking, encryption, replication of arbitrary
 3D scenes, or standalone multiplayer export. The local bearer credentials
 are admission controls, not a substitute for those capabilities.
+
+
+## Trusted private LAN co-op (experimental)
+
+Open **Trusted LAN** in the Hub. The host enters the IPv4 address actually
+assigned to their private network interface and chooses a port. Prepare and
+privately share the one-use invitation with the other player, who pastes it
+into their own Workbench. Start host, then have the second player select Join
+within the 25-second admission window. The local player and remote player
+use the same authoritative turn-based Co-op Relay game. Cancellation closes
+the Workbench's own native child processes. The host may need to allow this
+application through the operating system firewall on a trusted private network.
+
+The default local co-op remains loopback-only. Explicit LAN endpoints are
+restricted to numeric RFC1918 IPv4 addresses. No wildcard or public listener,
+router configuration, port forwarding, DNS or public matchmaking is included.
+Tickets are one-use admission secrets, not cryptographic transport security:
+the TCP protocol is unencrypted and is appropriate only for a trusted network.
+Do not expose this port to the public Internet. The same-host private-interface
+regression checks real TCP synchronization, not physical two-device or
+cross-network deployment. General scene replication and standalone
+multiplayer export remain outside this starter.
