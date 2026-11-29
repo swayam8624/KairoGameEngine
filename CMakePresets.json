@@ -210,7 +210,7 @@
       "targets": [
         "KairoEditorApp",
         "KairoProjectCompiler",
-        "KairoPlayer", "KairoGameLab", "KairoRacingGame", "KairoCraftStream", "KairoCraftCaves"
+        "KairoPlayer", "KairoGameLab", "KairoRacingGame", "KairoCraftStream", "KairoCraftCaves", "KairoCoopLab", "KairoCoopClient"
       ],
       "jobs": 2
     },
@@ -236,7 +236,7 @@
       "targets": [
         "KairoEditorApp",
         "KairoProjectCompiler",
-        "KairoPlayer", "KairoGameLab", "KairoRacingGame", "KairoCraftStream", "KairoCraftCaves",
+        "KairoPlayer", "KairoGameLab", "KairoRacingGame", "KairoCraftStream", "KairoCraftCaves", "KairoCoopLab", "KairoCoopClient",
         "KairoWorld2DTool",
         "KairoWorld2DInputTool",
         "KairoWorld2DAudioTool",

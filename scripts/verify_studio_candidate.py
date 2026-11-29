@@ -93,7 +93,18 @@ def verify_candidate(folder, target, commit):
                         and fps.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
                         'Missing first-person aim and capture qualification')
     survival = receipt.get('survival_project_validation')
-    expected_tools = 11 if survival is not None else (9 if race is not None else (8 if lab is not None else 7))
+    coop = receipt.get('local_multiplayer_validation')
+    expected_tools = 13 if coop is not None else (11 if survival is not None else (9 if race is not None else (8 if lab is not None else 7)))
+    if coop is not None:
+        release.require(survival is not None and isinstance(coop,dict) and coop.get('schema')==1
+                        and coop.get('project')=='coop-relay' and coop.get('transport')=='loopback-tcp'
+                        and coop.get('native_two_client_victory_and_capture') is True
+                        and coop.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing native local multiplayer qualification')
+        suffix = '.exe' if target.startswith('windows-') else ''
+        for name in ('KairoCoopLab','KairoCoopClient'):
+            release.require(any(row['path']=='build/game-clang/Runtime/KairoPlayer/'+name+suffix for row in tools),
+                            'Multiplayer native host missing')
     if survival is not None:
         release.require(race is not None and isinstance(survival,dict) and survival.get('schema')==1
                         and survival.get('worlds_validated')==['caves','surface']

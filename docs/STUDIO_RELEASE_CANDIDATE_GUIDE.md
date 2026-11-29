@@ -53,3 +53,28 @@ hosts and workbenches for the project are closed before manually investigating
 the reservation; never remove a lock belonging to an active writer. Save
 replacement follows the existing local-filesystem atomic rename policy, not
 guaranteed crash durability or non-cooperating writer exclusion.
+
+
+## Local multiplayer
+
+Open **Local multiplayer** in the Hub and choose Play local match.
+The Workbench starts one native authoritative TCP server and two native
+graphical clients on this computer. The clients have independent windows.
+Use arrow keys to submit one cardinal move per player per turn, or Space to
+wait; switch between the P1 and P2 windows. Both players must reach their
+goal cells. The server accepts a turn only after both legal inputs arrive.
+Each turn has a 30-second input deadline; a disconnected player aborts the
+match. Cancel match closes the supervisor's native child processes.
+
+The workbench creates a private temporary local SQLite session directory
+and assigns independent one-use seat tickets. Credentials are not passed
+on the command line or displayed. Native regression checks all six
+authoritative snapshots on both clients and requires changed native captures
+on each. Headless regression separately checks the exact same TCP session
+without claiming a renderer test.
+
+This is a fixed playable local co-op starter, not a general multiplayer
+scene-authoring format. It uses loopback TCP only. There is no LAN or public
+Internet hosting, remote matchmaking, encryption, replication of arbitrary
+3D scenes, or standalone multiplayer export. The local bearer credentials
+are admission controls, not a substitute for those capabilities.

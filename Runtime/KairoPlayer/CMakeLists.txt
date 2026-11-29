@@ -76,13 +76,22 @@ add_executable(KairoImportedIKSmoke ImportedIKSmoke.cpp)
 target_link_libraries(KairoImportedIKSmoke PRIVATE KairoPlayerRuntime)
 set_property(TARGET KairoImportedIKSmoke PROPERTY COMPILE_WARNING_AS_ERROR ON)
 
-# Asynchronous graphical co-op client; the standalone server is a test/sample target.
+# Asynchronous graphical co-op client; the standalone server is a packaged local-session target.
 find_package(Threads REQUIRED)
 add_executable(KairoCoopClient CoopClient.cpp)
 target_link_libraries(KairoCoopClient PRIVATE KairoPlayerRuntime Threads::Threads)
 set_property(TARGET KairoCoopClient PROPERTY COMPILE_WARNING_AS_ERROR ON)
 if(WIN32)
     target_link_libraries(KairoCoopClient PRIVATE ws2_32)
+endif()
+
+# Ship the authoritative local server independently of BUILD_TESTING.
+add_executable(KairoCoopLab ../../Samples/NetworkLab/CoopLab.cpp)
+target_include_directories(KairoCoopLab PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(KairoCoopLab PRIVATE cxx_std_23)
+set_property(TARGET KairoCoopLab PROPERTY COMPILE_WARNING_AS_ERROR ON)
+if(WIN32)
+    target_link_libraries(KairoCoopLab PRIVATE ws2_32)
 endif()
 
 # Standalone native validation tool for the graphical menu designer.
@@ -433,13 +442,6 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME KairoPlayerCoopWorkerTests COMMAND KairoPlayerCoopWorkerTests)
     set_tests_properties(KairoPlayerCoopWorkerTests PROPERTIES TIMEOUT 45)
-    add_executable(KairoCoopLab ../../Samples/NetworkLab/CoopLab.cpp)
-    target_include_directories(KairoCoopLab PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_compile_features(KairoCoopLab PRIVATE cxx_std_23)
-    set_property(TARGET KairoCoopLab PROPERTY COMPILE_WARNING_AS_ERROR ON)
-    if(WIN32)
-        target_link_libraries(KairoCoopLab PRIVATE ws2_32)
-    endif()
     add_executable(KairoNetworkLab ../../Samples/NetworkLab/NetworkLab.cpp)
     target_compile_features(KairoNetworkLab PRIVATE cxx_std_23)
     set_property(TARGET KairoNetworkLab PROPERTY COMPILE_WARNING_AS_ERROR ON)

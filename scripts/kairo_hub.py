@@ -69,6 +69,7 @@ class Hub(ttk.Frame):
         ttk.Button(nav, text="Strategy / story / defense…", command=self.open_lab_workbench).pack(fill="x", pady=3)
         ttk.Button(nav, text="Racing…", command=self.open_racing_workbench).pack(fill="x", pady=3)
         ttk.Button(nav, text="Survival worlds…", command=self.open_survival_workbench).pack(fill="x", pady=3)
+        ttk.Button(nav, text="Local multiplayer…", command=self.open_multiplayer_workbench).pack(fill="x", pady=3)
         self.content = ttk.Frame(self, style="Hub.TFrame")
         self.content.grid(row=1, column=1, sticky="nsew")
         self.content.columnconfigure(0, weight=1)
@@ -365,6 +366,33 @@ class Hub(ttk.Frame):
                 self.status.set("Removed from recents; project files are unchanged.")
             except (OSError, ValueError) as error:
                 self.status.set(str(error))
+
+    def open_multiplayer_workbench(self):
+        if self.process is not None or self.future is not None:
+            self.status.set("Another project tool or creation is already active.")
+            return
+        try:
+            from kairo_multiplayer_workbench import binaries
+            binaries(self.build.get())
+            renderer = self.renderer.get()
+            if renderer not in ("auto", "metal", "vulkan"):
+                raise ValueError("Local multiplayer requires Vulkan or Metal")
+            script = self.root / "scripts/kairo_multiplayer_workbench.py"
+            if not script.is_file():
+                raise ValueError("Multiplayer workbench missing")
+            self.log = tempfile.TemporaryFile(mode="w+b")
+            self.process = subprocess.Popen(
+                [sys.executable, "-B", str(script.resolve()), "--build", str(Path(self.build.get()).resolve()),
+                 "--renderer", renderer], cwd=self.root, stdout=self.log, stderr=subprocess.STDOUT)
+            self.process_label = "Local Multiplayer Workbench"
+            self.status.set("Local multiplayer workbench running.")
+            self.update_project_actions()
+            self.after(100, self.poll_project_tool)
+        except (OSError, ValueError) as error:
+            if self.log is not None:
+                self.log.close()
+                self.log = None
+            self.status.set(f"Cannot open Multiplayer Workbench: {error}")
 
     def open_survival_workbench(self):
         if self.process is not None or self.future is not None:
