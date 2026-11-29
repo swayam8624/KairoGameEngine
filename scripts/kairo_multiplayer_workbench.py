@@ -21,15 +21,16 @@ from kairo_matchmaking import Directory
 
 NAMES=('KairoCoopLab','KairoCoopClient')
 SUCCESS='Both graphical clients reached the same authoritative victory and changed actual native captures'
+HEADLESS_SUCCESS='Both headless native clients agreed on all authoritative turns'
 
 
-def binaries(build):
+def binaries(build,headless=False):
     root=Path(build).resolve(strict=True)/'Runtime/KairoPlayer'
-    paths=tuple(root/(name+('.exe' if os.name=='nt' else '')) for name in NAMES)
+    paths=tuple(root/(name+('.exe' if os.name=='nt' else '')) for name in (NAMES[:1] if headless else NAMES))
     for path in paths:
         if path.is_symlink() or not path.is_file() or not os.access(path,os.X_OK):
             raise ValueError('Missing native multiplayer host: '+str(path))
-    return paths
+    return (paths[0],paths[0]) if headless else paths
 
 
 def clean_env():
@@ -53,14 +54,16 @@ def ready(server,cancel):
 
 def stop(process):
     if process.poll() is None:
-        process.kill()
+        try:process.kill()
+        except ProcessLookupError:pass
     process.wait(timeout=5)
 
 
-def run(build,renderer='auto',smoke=False,cancel=None,notify=lambda _:None):
+def run(build,renderer='auto',smoke=False,cancel=None,notify=lambda _:None,headless=False):
+    if headless and not smoke:raise ValueError('Headless mode is regression only')
     if renderer=='auto':renderer='metal' if sys.platform=='darwin' else 'vulkan'
     if renderer not in ('metal','vulkan'):raise ValueError('Multiplayer requires Metal or Vulkan')
-    server_binary,client_binary=binaries(build)
+    server_binary,client_binary=binaries(build,headless)
     cancel=cancel or threading.Event()
     env=clean_env()
     tickets=tuple(secrets.token_hex(32) for _ in range(2))
@@ -90,7 +93,8 @@ def run(build,renderer='auto',smoke=False,cancel=None,notify=lambda _:None):
                 if member['seat']!=slot or member['port']!=port or member['token']!=tickets[slot]:
                     raise RuntimeError('Unexpected native seat assignment')
                 args=[str(client_binary),str(port),'--renderer',renderer]
-                if smoke:args.append('--smoke')
+                if headless:args=[str(client_binary),'client',str(port)]
+                elif smoke:args.append('--smoke')
                 with path.open('w',encoding='utf-8') as output:
                     clients.append(subprocess.Popen(args,cwd=root,stdout=output,stderr=subprocess.STDOUT,
                         env=dict(env,KAIRO_COOP_TICKET=member['token'])))
@@ -113,13 +117,15 @@ def run(build,renderer='auto',smoke=False,cancel=None,notify=lambda _:None):
             out=server.stdout.read() if server.poll() is not None else server.communicate(timeout=10)[0]
             if server.returncode or out.strip()!='SERVER 6 7 1 7 5 1':
                 raise RuntimeError('Authoritative final snapshot mismatch')
-            expected=[f'COOP TURN {t} {1+t} 1 {1+t} 5 {int(t==6)}' for t in range(1,7)]
+            prefix='' if headless else 'COOP '
+            expected=[f'{prefix}TURN {t} {1+t} 1 {1+t} 5 {int(t==6)}' for t in range(1,7)]
             for slot,path in enumerate(paths):
                 lines=[line for line in path.read_text(encoding='utf-8',errors='replace').splitlines()
-                       if line.startswith('COOP ')]
-                if lines!=[f'COOP SLOT {slot}',*expected,'COOP CAPTURE PASS']:
+                       if line.startswith(('SLOT ','TURN ') if headless else ('COOP ',))]
+                tail=[] if headless else ['COOP CAPTURE PASS']
+                if lines!=[f'{prefix}SLOT {slot}',*expected,*tail]:
                     raise RuntimeError('Native client snapshots or capture differ')
-            return SUCCESS
+            return HEADLESS_SUCCESS if headless else SUCCESS
         except InterruptedError:
             return 'Local match cancelled.'
         except (OSError,RuntimeError,subprocess.SubprocessError) as error:
@@ -193,9 +199,11 @@ if __name__=='__main__':
     parser.add_argument('--build',required=True,type=Path)
     parser.add_argument('--renderer',default='auto',choices=('auto','metal','vulkan'))
     parser.add_argument('--smoke',action='store_true')
+    parser.add_argument('--headless-regression',action='store_true')
     args=parser.parse_args()
     try:
-        if args.smoke:print(run(args.build,args.renderer,True))
+        if args.headless_regression:print(run(args.build,args.renderer,True,headless=True))
+        elif args.smoke:print(run(args.build,args.renderer,True))
         else:gui(args.build,args.renderer)
     except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as error:
         parser.exit(1,str(error)+'\n')
