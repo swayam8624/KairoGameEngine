@@ -34,7 +34,8 @@ class SurvivalProjects(unittest.TestCase):
                 self.assertFalse((project.parent/'World.ksave').exists())
                 with self.assertRaises(FileExistsError):
                     create(parent,'Cave Copy','caves',42,False,parent)
-                self.assertEqual(native.call_count,1)
+                self.assertEqual(native.call_count,2)
+                self.assertEqual([call.args[2] for call in native.call_args_list],['initialize','validate'])
             save=project.parent/'World.ksave'
             save.write_bytes(b'existing user save')
             with patch('kairo_survival_workbench.binary',return_value=host):
