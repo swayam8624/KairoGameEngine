@@ -15,6 +15,7 @@
 
 #include "RuntimeFrameClock.hpp"
 #include "RuntimePerspectiveRig.hpp"
+#include "RuntimeOrbitRig.hpp"
 #include "RuntimePlatformerProject.hpp"
 #include "World2DCampaignProject.hpp"
 #include "RuntimeCollectibleRun.hpp"
@@ -40,6 +41,7 @@ import Kairo.Assets.AssetID;
 import Kairo.EngineCore.InputMap;
 import Kairo.EngineCore.Entity;
 import Kairo.Foundation.Math;
+import Kairo.Foundation.PhysicsEngine;
 import Kairo.Player.RuntimeProject;
 import Kairo.Player.RuntimeRenderBridge;
 import Kairo.Player.RuntimeAudioBridge;
@@ -85,6 +87,7 @@ namespace
         bool ValidateOnly = false;
         bool SmokeTest = false;
         bool AimSmoke = false;
+        bool OrbitSmoke = false;
         bool World2DRectangles = false;
         bool World2DLogicTrace = false;
         bool ReplacePackage = false;
@@ -131,7 +134,7 @@ namespace
         if (count < 2)
             throw std::invalid_argument(
                 "Usage: KairoPlayer <Project.kproject> [--renderer auto|vulkan|metal|d3d12|opengl] "
-                "[--validate|--smoke|--aim-smoke|--package <profile> [--replace]] [--progress-file <path.kprogress>] [--logic-trace <session-uuid>]");
+                "[--validate|--smoke|--aim-smoke|--orbit-smoke|--package <profile> [--replace]] [--progress-file <path.kprogress>] [--logic-trace <session-uuid>]");
         Arguments result;
         result.Project = values[1];
         for (int index = 2; index < count; ++index)
@@ -140,6 +143,7 @@ namespace
             if (option == "--validate") result.ValidateOnly = true;
             else if (option == "--smoke") result.SmokeTest = true;
             else if (option == "--aim-smoke") {result.SmokeTest = true;result.AimSmoke = true;}
+            else if (option == "--orbit-smoke") {result.SmokeTest = true;result.OrbitSmoke = true;}
             else if (option == "--world2d-logic-trace") result.World2DLogicTrace = true;
             else if (option == "--world2d-rectangles") result.World2DRectangles = true;
             else if (option == "--package")
@@ -174,6 +178,7 @@ namespace
         }
         const unsigned operationCount = static_cast<unsigned>(result.ValidateOnly) +
             static_cast<unsigned>(result.SmokeTest) + static_cast<unsigned>(result.PackageProfile.has_value());
+        if(result.AimSmoke&&result.OrbitSmoke)throw std::invalid_argument("Choose one perspective smoke.");
         if (operationCount > 1u)
             throw std::invalid_argument("--validate, --smoke, and --package are mutually exclusive operations.");
         if (result.ReplacePackage && !result.PackageProfile.has_value())
@@ -210,7 +215,7 @@ int main(int argc, char** argv)
             throw std::invalid_argument("--world2d-rectangles is only for World2D play or smoke.");
         if(worldProject)
         {
-            if(arguments.AimSmoke)throw std::invalid_argument("--aim-smoke requires a 3D first-person combat project.");
+            if(arguments.AimSmoke||arguments.OrbitSmoke)throw std::invalid_argument("Perspective smoke requires a 3D combat project.");
             if(project.Scene().Size()!=0||project.Assets().Size()!=0||arguments.ProgressFile||arguments.LogicTraceSession)
                 throw std::invalid_argument("World2D uses its own inline asset scene; 3D progress and logic tracing are unavailable.");
             auto campaign=kairo::player::world2d::LoadCampaignProject(project.Root());
@@ -245,7 +250,7 @@ int main(int argc, char** argv)
         {
             if(project.Scene().Size()!=0||project.Assets().Size()!=0||arguments.ProgressFile||arguments.LogicTraceSession)
                 throw std::invalid_argument("2D platformer projects require an empty 3D scene/asset registry and no 3D progress file.");
-            if(arguments.AimSmoke)throw std::invalid_argument("--aim-smoke requires a 3D first-person combat project.");
+            if(arguments.AimSmoke||arguments.OrbitSmoke)throw std::invalid_argument("Perspective smoke requires a 3D combat project.");
             auto rows=kairo::player::detail::LoadPlatformerProject(
                 project.RequireProjectFile("Config/Platformer.k2d","platformer document"));
             if(arguments.ValidateOnly){std::cout<<"Validated native 2D platformer project\n";return 0;}
@@ -466,7 +471,31 @@ int main(int argc, char** argv)
         const auto controlledEntity=playerController.PrimaryController();
         const auto primaryCamera=project.Scene().PrimaryCamera();
         const bool firstPerson=primaryCamera&&project.Scene().HasTag(*primaryCamera,"kairo.first-person-camera");
-        float eyeHeight=0;
+        const bool orbit=primaryCamera&&project.Scene().HasTag(*primaryCamera,"kairo.orbit-camera");
+        if(firstPerson&&orbit)throw std::invalid_argument("Camera perspective tags are mutually exclusive.");
+        float eyeHeight=0,orbitDistance=0;
+        constexpr float orbitPivotHeight=.45f;
+        std::optional<kairo::engine::Entity> facingVisual;
+        if(orbit)
+        {
+            if(!controlledEntity||playerController.ControllerCount()!=1||!combat.Enabled()||
+               project.Scene().HasTag(*primaryCamera,"kairo.player-follow-camera"))
+                throw std::invalid_argument("Orbit camera requires one combat controller and no legacy follow tag.");
+            const auto offset=project.Scene().WorldTransform(*primaryCamera).Translation-
+                project.Scene().WorldTransform(*controlledEntity).Translation;
+            orbitDistance=std::hypot(offset.x,offset.y-orbitPivotHeight,offset.z);
+            (void)kairo::player::detail::OrbitClearance(orbitDistance,{});
+            for(const auto entity:project.Scene().Entities())
+            {
+                if(!project.Scene().HasTag(entity,"kairo.facing-visual"))continue;
+                if(facingVisual||project.Scene().Parent(entity)!=controlledEntity||
+                   !project.Scene().HasMeshRenderer(entity)||project.Scene().HasCollider(entity)||
+                   project.Scene().HasRigidBody(entity))
+                    throw std::invalid_argument("Facing visual must be one nonphysical mesh child of the controller.");
+                facingVisual=entity;
+            }
+            if(!facingVisual)throw std::invalid_argument("Orbit project requires an authored facing visual.");
+        }
         if(firstPerson)
         {
             if(!controlledEntity||playerController.ControllerCount()!=1||
@@ -479,10 +508,12 @@ int main(int argc, char** argv)
                 throw std::invalid_argument("First-person camera must have a bounded vertical eye offset.");
             eyeHeight=offset.y;
         }
-        if(firstPerson&&input.HasAction("Look")&&project.InputMap().FindAction("Look")->Type!=kairo::engine::InputActionValueType::Axis2D)
+        if((firstPerson||orbit)&&input.HasAction("Look")&&project.InputMap().FindAction("Look")->Type!=kairo::engine::InputActionValueType::Axis2D)
             throw std::invalid_argument("First-person Look must be axis2d.");
         if(arguments.AimSmoke&&!firstPerson)
             throw std::invalid_argument("--aim-smoke requires a first-person camera.");
+        if(arguments.OrbitSmoke&&!orbit)
+            throw std::invalid_argument("--orbit-smoke requires an orbit camera.");
         // Headless validation stops before graphics initialization.
         if (arguments.ValidateOnly) return 0;
         if (arguments.PackageProfile.has_value())
@@ -520,6 +551,14 @@ int main(int argc, char** argv)
             const auto direction=authored.Target-authored.Position;
             rig.Orient(direction.x,direction.y,direction.z);
         }
+        if(orbit)
+        {
+            const auto position=project.Scene().WorldTransform(*primaryCamera).Translation;
+            const auto center=project.Scene().WorldTransform(*controlledEntity).Translation;
+            rig.Orient(center.x-position.x,center.y+orbitPivotHeight-position.y,center.z-position.z);
+        }
+        kairo::player::detail::RuntimeCharacterFacing facing;
+        float orbitResolved=orbitDistance;
         const bool followPlayer = controlledEntity.has_value() &&
             primaryCamera.has_value() &&
             project.Scene().HasTag(*primaryCamera, "kairo.player-follow-camera");
@@ -535,6 +574,24 @@ int main(int argc, char** argv)
                 pose.Position={origin.x,origin.y+eyeHeight,origin.z};
                 const auto aim=rig.Forward();
                 pose.Target={pose.Position.x+aim[0],pose.Position.y+aim[1],pose.Position.z+aim[2]};
+            }
+            else if(orbit)
+            {
+                const auto center=project.Scene().WorldTransform(*controlledEntity).Translation;
+                const kairo::foundation::math::Vec3f pivot{center.x,center.y+orbitPivotHeight,center.z};
+                const auto aim=rig.Forward();
+                const kairo::foundation::math::Vec3f backwards{-aim[0],-aim[1],-aim[2]};
+                const auto own=physics.BodyFor(*controlledEntity);
+                std::optional<float> obstruction;
+                for(const auto& hit:physics.World().RaycastAll(pivot,backwards,orbitDistance))
+                {
+                    if(hit.IsTrigger||(own&&hit.Body==*own))continue;
+                    obstruction=hit.Distance;break;
+                }
+                orbitResolved=kairo::player::detail::OrbitClearance(orbitDistance,obstruction);
+                pose.Position={pivot.x+backwards.x*orbitResolved,pivot.y+backwards.y*orbitResolved,
+                               pivot.z+backwards.z*orbitResolved};
+                pose.Target=pivot;
             }
             else if (followPlayer)
             {
@@ -567,6 +624,24 @@ int main(int argc, char** argv)
             combat.ClearInput();combat.CancelFlights();
             combatPresentation.Step(1.f/60.f,&bridge);
             std::cout<<"Native first-person aim and target defeat passed.\n";
+        }
+        if(arguments.OrbitSmoke)
+        {
+            (void)activeCameraPose();
+            if(orbitResolved>=orbitDistance-.2f)
+                throw std::runtime_error("Orbit smoke fixture did not obstruct the authored camera.");
+            std::cout<<"Native orbit camera obstruction passed.\n";
+            const auto direction=facing.Direction();
+            for(unsigned step=0;step<120&&combat.DefeatedTargets().empty();++step)
+            {
+                combat.CaptureAim(step%30==0,{direction[0],0,direction[1]},0);
+                (void)physics.Advance(1.f/60.f,&fixedSteps);
+            }
+            if(combat.DefeatedTargets().empty())
+                throw std::runtime_error("Orbit character-facing attack did not defeat a target.");
+            combat.ClearInput();combat.CancelFlights();
+            combatPresentation.Step(1.f/60.f,&bridge);
+            std::cout<<"Native third-person facing and target defeat passed.\n";
         }
         renderer.SubmitRenderScene(bridge.BuildScene());
         renderer.SetCameraPose(activeCameraPose());
@@ -602,7 +677,7 @@ int main(int argc, char** argv)
             input.Poll(renderer.NativeWindow(),!menuFrame);
             if(menuFrame){playerController.ClearInput();combat.ClearInput();}
             const float elapsedSeconds=static_cast<float>(frameClock.Sample(elapsed,drawable&&!menuFrame));
-            if(firstPerson)
+            if(firstPerson||orbit)
             {
                 const auto sample=input.LookCursor(renderer.NativeWindow(),!menuFrame&&!arguments.SmokeTest);
                 const auto look=input.HasAction("Look")?input.Action("Look").Value:kairo::engine::InputVector2{};
@@ -626,15 +701,27 @@ int main(int argc, char** argv)
                 const auto jump = input.HasAction("Jump")
                     ? input.Action("Jump") : kairo::engine::InputActionState{};
                 auto move=input.Action("Move");
-                if(firstPerson)
+                if(firstPerson||orbit)
                 {
                     const auto planar=rig.Move(move.Value.X,move.Value.Y);
                     move.Value={planar[0],planar[1]};
-                    const auto aim=rig.Forward();
-                    combat.CaptureAim(input.Action("Attack").Pressed,{aim[0],aim[1],aim[2]},eyeHeight);
+                    if(firstPerson)
+                    {
+                        const auto aim=rig.Forward();
+                        combat.CaptureAim(input.Action("Attack").Pressed,{aim[0],aim[1],aim[2]},eyeHeight);
+                    }
                 }
                 playerController.CaptureInput(move,jump);
-                if(combat.Enabled()&&!firstPerson)combat.Capture(input.Action("Attack").Pressed,playerController.DesiredPlanarVelocity());
+                if(orbit)
+                {
+                    const auto velocity=playerController.DesiredPlanarVelocity();
+                    facing.Observe(velocity.x,velocity.z);
+                    const auto q=facing.RotationY();
+                    project.Scene().Transform(*facingVisual).Local.Rotation={0,q[0],0,q[1]};
+                    const auto direction=facing.Direction();
+                    combat.CaptureAim(input.Action("Attack").Pressed,{direction[0],0,direction[1]},0);
+                }
+                else if(combat.Enabled()&&!firstPerson)combat.Capture(input.Action("Attack").Pressed,playerController.DesiredPlanarVelocity());
             }
             for (const auto& action : project.InputMap().Actions())
                 logic.DispatchInput(action.Name, input.Action(action.Name));
@@ -676,7 +763,7 @@ int main(int argc, char** argv)
             }
             // One shared gameplay overlay owns both bars. The modal menu
             // remains the only other publisher, and invalidates this cache.
-            if((collectibleRun.Total()||health.Enabled()||firstPerson)&&renderer.SupportsViewportOverlay()&&
+            if((collectibleRun.Total()||health.Enabled()||firstPerson||orbit)&&renderer.SupportsViewportOverlay()&&
                 (publishedScore!=collectibleRun.Score()||publishedHealth!=health.Health()||publishedCombat!=combat.DefeatedTargets().size()||
                  overlayWidth!=frameWidth||overlayHeight!=frameHeight))
             {
@@ -705,8 +792,8 @@ int main(int argc, char** argv)
                         rects.push_back({cx-7,cy-1,15u,3u,{.85f,.96f,1.f}});
                         rects.push_back({cx-1,cy-7,3u,15u,{.85f,.96f,1.f}});
                     }
-                    if(combat.TargetCount())bar(60u,static_cast<unsigned>(width*combat.DefeatedTargets().size()/combat.TargetCount()),false);
                 }
+                if((firstPerson||orbit)&&combat.TargetCount())bar(60u,static_cast<unsigned>(width*combat.DefeatedTargets().size()/combat.TargetCount()),false);
                 renderer.SetViewportOverlay(rects);
                 publishedCombat=combat.DefeatedTargets().size();
                 publishedScore=collectibleRun.Score();publishedHealth=health.Health();
