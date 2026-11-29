@@ -40,6 +40,25 @@ def sha(value):
     return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
 
 
+def verify_lan_evidence(index, receipt):
+    # Earlier candidates did not ship the LAN Workbench. Once its script is
+    # present, the LAN receipt is mandatory, not an optional assertion.
+    lan = receipt.get('private_lan_validation')
+    if 'scripts/kairo_lan_workbench.py' not in index and lan is None:
+        return
+    release.require('scripts/kairo_lan_workbench.py' in index and
+                    isinstance(receipt.get('local_multiplayer_validation'),dict) and
+                    isinstance(lan,dict) and lan.get('schema')==1 and
+                    lan.get('transport')=='private-ipv4-tcp' and
+                    lan.get('same_host_private_interface') is True and
+                    lan.get('authoritative_turns_verified')==6 and
+                    lan.get('ticket_bound_clients')==2 and
+                    lan.get('invalid_endpoints_and_missing_ticket_rejected') is True and
+                    lan.get('physical_two_device_qualified') is False and
+                    lan.get('encrypted_transport') is False,
+                    'Missing or inconsistent private LAN evidence')
+
+
 def verify_candidate(folder, target, commit):
     folder = Path(folder).resolve(strict=True)
     release.require(target in TARGETS and re.fullmatch(r'[0-9a-f]{40}', commit),
@@ -150,6 +169,7 @@ def verify_candidate(folder, target, commit):
         index = json.loads(z.read(index_name))
         release.require(isinstance(index, dict) and set(index) == set(names) - {index_name}
                         and len(names) == receipt.get('file_count'), 'Studio inventory differs')
+        verify_lan_evidence(index, receipt)
         # The receipt counts the entire archive, including the index itself.
         # The index lists only the other files to avoid recursive self-hashing.
         for entry in entries:
