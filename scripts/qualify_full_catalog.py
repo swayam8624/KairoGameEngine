@@ -144,8 +144,8 @@ def main():
     def lan():
         run([sys.executable,source/'tests/test_lan_workbench.py',build,'-v'],
             studio,logs/'private-lan.log',timeout=100,
-            required=('Actual private IPv4 TCP session:',))
-        return 'Same-host private-interface authority; not physical two-device qualification'
+            required=('Actual private IPv4 TLS session:',))
+        return 'Same-host authenticated TLS authority; not physical two-device qualification'
 
     def ui():
         run([sys.executable,source/'tests/test_hub_layout.py','-v'],studio,

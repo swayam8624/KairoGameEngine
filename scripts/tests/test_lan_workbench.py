@@ -8,6 +8,7 @@ import sys
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 from kairo_lan_workbench import Invite, PRIVATE, prepare, play
 from kairo_multiplayer_workbench import binaries, clean_env
@@ -39,7 +40,7 @@ class NativeLANTests(unittest.TestCase):
     def test_invitation_policy(self):
         invitation,own=prepare('192.168.1.10',39500)
         self.assertEqual(Invite.parse(invitation.encode()),invitation)
-        self.assertNotEqual(own,invitation.ticket)
+        self.assertNotEqual(own.ticket,invitation.ticket)
         for endpoint in ['127.0.0.1','0.0.0.0','8.8.8.8','172.32.0.1','192.168.01.1','localhost','::1']:
             with self.subTest(endpoint=endpoint),self.assertRaises(ValueError):
                 prepare(endpoint,39500)
@@ -69,10 +70,20 @@ class NativeLANTests(unittest.TestCase):
                              lambda msg:listening.set() if msg.startswith('Host listening') else None,True)
             try:
                 self.assertTrue(listening.wait(12),'LAN server never announced readiness')
+                with socket.create_connection((address,port),timeout=5) as clear:
+                    clear.sendall(b'plaintext test message\n')
+                    try:
+                        self.assertEqual(clear.recv(32),b'')
+                    except ConnectionResetError:
+                        pass
+                other,_=prepare(address,port)
+                wrong=replace(invite,certificate=other.certificate)
+                with self.assertRaisesRegex(RuntimeError,'invitation verification failed'):
+                    pool.submit(play,BUILD,wrong,None,'auto',cancel,lambda _:None,True).result(timeout=12)
                 remote=pool.submit(play,BUILD,invite,None,'auto',cancel,lambda _:None,True)
                 self.assertEqual(remote.result(timeout=45),'Native LAN snapshots verified.')
                 self.assertEqual(host.result(timeout=45),'Native LAN snapshots verified.')
             finally:cancel.set()
-        print('Actual private IPv4 TCP session: both ticket-bound clients verified all six authoritative turns.')
+        print('Actual private IPv4 TLS session: plaintext and wrong certificates rejected; both clients verified all six turns.')
 
 if __name__=='__main__':unittest.main()

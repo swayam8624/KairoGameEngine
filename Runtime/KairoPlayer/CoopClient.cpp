@@ -42,19 +42,17 @@ int main(int argc,char** argv)
 {
     try
     {
-        if(argc<2)throw std::invalid_argument("Use KairoCoopClient PORT [--address PRIVATE_IPV4] [--renderer vulkan|metal] [--smoke].");
+        if(argc<2)throw std::invalid_argument("Use KairoCoopClient PORT [--renderer vulkan|metal] [--smoke].");
         const auto port=ParsePort(argv[1]);bool smoke=false;auto backend=GraphicsBackend::Automatic;
-        std::string_view address="127.0.0.1";
         for(int i=2;i<argc;++i)
         {
             const std::string_view arg=argv[i];
             if(arg=="--smoke")smoke=true;
-            else if(arg=="--address"&&i+1<argc)address=argv[++i];
             else if(arg=="--renderer"&&i+1<argc)backend=ParseGraphicsBackend(argv[++i]);
             else throw std::invalid_argument("Invalid co-op client option.");
         }
         // Join before initializing the GPU so both seats are accepted quickly.
-        NetworkSocketSession sockets;CoopWorker worker(port,address);
+        NetworkSocketSession sockets;CoopWorker worker(port);
         std::cout<<"COOP SLOT "<<worker.Slot()<<std::endl;
         RendererRuntime renderer({"Kairo Co-op",720,700,!smoke,backend});
         if(!renderer.SupportsViewportOverlay())throw std::runtime_error("Co-op requires native viewport overlay.");

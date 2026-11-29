@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Explicit trusted-LAN co-op invitations and native process supervision.
-
-No discovery broadcasts, public listeners, routers, relay or TLS. Invitations
-are bearer secrets shared separately by the two players before starting.
-"""
+"""Encrypted private LAN invitations and native co-op supervision."""
 import argparse
-from dataclasses import dataclass
+import base64
+from contextlib import ExitStack
+from dataclasses import dataclass, field
 import ipaddress
 import os
 from pathlib import Path
@@ -19,6 +17,7 @@ import threading
 import time
 
 from kairo_multiplayer_workbench import binaries, clean_env, ready, stop
+from kairo_lan_tls import Tunnel, identity, server_context
 
 PRIVATE = tuple(ipaddress.IPv4Network(x) for x in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))
 
@@ -27,7 +26,8 @@ PRIVATE = tuple(ipaddress.IPv4Network(x) for x in ('10.0.0.0/8','172.16.0.0/12',
 class Invite:
     address: str
     port: int
-    ticket: str
+    ticket: str = field(repr=False)
+    certificate: bytes = field(repr=False)
 
     def __post_init__(self):
         address=ipaddress.IPv4Address(self.address)
@@ -37,58 +37,76 @@ class Invite:
             raise ValueError('Port must be 1–65535')
         if not isinstance(self.ticket,str) or not re.fullmatch(r'[0-9a-f]{64}',self.ticket):
             raise ValueError('Expected a 64-character lowercase hexadecimal seat ticket')
+        if not isinstance(self.certificate,bytes) or not 1<=len(self.certificate)<=2048:
+            raise ValueError('Invalid LAN invitation certificate')
 
     def encode(self):
-        return f'kairo-lan-v1:{self.address}:{self.port}:{self.ticket}'
+        certificate=base64.b64encode(self.certificate).decode('ascii')
+        return f'kairo-lan-v2:{self.address}:{self.port}:{self.ticket}:{certificate}'
 
     @classmethod
     def parse(cls,text):
+        if len(text)>3000:raise ValueError('LAN invitation is too long')
         parts=text.strip().split(':')
-        if len(parts)!=4 or parts[0]!='kairo-lan-v1' or not re.fullmatch(r'[1-9][0-9]{0,4}',parts[2]):
+        if len(parts)!=5 or parts[0]!='kairo-lan-v2' or not re.fullmatch(r'[1-9][0-9]{0,4}',parts[2]):
             raise ValueError('Invalid Kairo LAN invitation')
-        return cls(parts[1],int(parts[2]),parts[3])
+        return cls(parts[1],int(parts[2]),parts[3],base64.b64decode(parts[4],validate=True))
+
+
+@dataclass(frozen=True)
+class HostSeat:
+    ticket: str = field(repr=False)
+    key: bytes = field(repr=False)
 
 
 def prepare(address,port):
-    remote=Invite(address,port,secrets.token_hex(32))
+    ticket=secrets.token_hex(32)
+    Invite(address,port,ticket,b'\x00')  # Reject invalid endpoints before creating keys.
+    certificate,key=identity()
     own=secrets.token_hex(32)
-    if own==remote.ticket:raise RuntimeError('Duplicate random seat credential')
-    return remote,own
+    if own==ticket:raise RuntimeError('Duplicate random seat credential')
+    return Invite(address,port,ticket,certificate),HostSeat(own,key)
 
 
 def play(build,invite,own=None,renderer='auto',cancel=None,notify=lambda _:None,headless=False):
     if renderer=='auto':renderer='metal' if sys.platform=='darwin' else 'vulkan'
     if renderer not in ('metal','vulkan'):raise ValueError('LAN requires Metal or Vulkan')
-    invite=Invite(invite.address,invite.port,invite.ticket)
-    if own is not None and (not re.fullmatch(r'[0-9a-f]{64}',own) or own==invite.ticket):
+    if own is not None and (not isinstance(own,HostSeat) or not re.fullmatch(r'[0-9a-f]{64}',own.ticket) or own.ticket==invite.ticket):
         raise ValueError('Invalid host seat')
     server_binary,client_binary=binaries(build,headless)
     cancel=cancel or threading.Event()
     env=clean_env()
     server=None
     client=None
-    with tempfile.TemporaryDirectory(prefix='kairo-lan-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='kairo-lan-') as tmp, ExitStack() as stack:
         root=Path(tmp)
         try:
             if cancel.is_set():return 'LAN match cancelled.'
             if own is not None:
                 with (root/'server.log').open('w',encoding='utf-8') as error:
-                    server=subprocess.Popen([str(server_binary),'lan-server',invite.address,str(invite.port)],
+                    server=subprocess.Popen([str(server_binary),'server'],
                         cwd=root,stdout=subprocess.PIPE,stderr=error,text=True,
-                        env=dict(env,KAIRO_COOP_SEAT0=own,KAIRO_COOP_SEAT1=invite.ticket))
-                if ready(server,cancel)!=invite.port:raise RuntimeError('LAN server announced wrong port')
+                        env=dict(env,KAIRO_COOP_SEAT0=own.ticket,KAIRO_COOP_SEAT1=invite.ticket))
+                port=ready(server,cancel)
+                context=server_context(root,invite.certificate,own.key)
+                stack.enter_context(Tunnel((invite.address,invite.port),('127.0.0.1',port),server_ssl=context))
                 notify('Host listening. Other player may join now; admission expires after 25 seconds.')
-            args=[str(client_binary),str(invite.port),'--address',invite.address,'--renderer',renderer]
-            if headless:args=[str(client_binary),'client',str(invite.port),invite.address]
+            else:
+                tunnel=stack.enter_context(Tunnel(('127.0.0.1',0),(invite.address,invite.port),certificate=invite.certificate))
+                port=tunnel.port
+            args=[str(client_binary),str(port),'--renderer',renderer]
+            if headless:args=[str(client_binary),'client',str(port)]
             with (root/'client.log').open('w',encoding='utf-8') as output:
                 client=subprocess.Popen(args,cwd=root,stdout=output,stderr=subprocess.STDOUT,
-                    env=dict(env,KAIRO_COOP_TICKET=own if own is not None else invite.ticket))
+                    env=dict(env,KAIRO_COOP_TICKET=own.ticket if own is not None else invite.ticket))
             notify('Native client started. Use arrows to move, Space to wait, Escape to close.')
             while client.poll() is None:
                 if cancel.wait(.1):return 'LAN match cancelled.'
                 if server is not None and server.poll() not in (None,0):
                     raise RuntimeError('LAN authority failed or admission/turn timed out')
             if client.returncode:
+                if own is None and tunnel.error is not None:
+                    raise RuntimeError('Encrypted LAN connection or invitation verification failed') from tunnel.error
                 raise RuntimeError('Native LAN client failed')
             if headless:
                 lines=(root/'client.log').read_text(encoding='utf-8').splitlines()
@@ -121,7 +139,7 @@ def gui(build,renderer):
     state={'prepared':None,'worker':None,'cancel':None,'closing':False}
     messages=queue.Queue()
     ttk.Label(root,text='TRUSTED LAN CO-OP',font=('Helvetica',20,'bold'),padding=12).pack(anchor='w')
-    ttk.Label(root,text='Private IPv4 only. No encryption or public Internet hosting. Share invitations privately on a trusted network. Prepare and share before starting; join within 25 seconds.',wraplength=700,padding=12).pack(anchor='w')
+    ttk.Label(root,text='Encrypted private IPv4 only. Share invitations privately on a trusted network. Prepare and share before starting; join within 25 seconds.',wraplength=700,padding=12).pack(anchor='w')
     fields=ttk.Frame(root,padding=12);fields.pack(fill='x')
     ttk.Label(fields,text='Host private IPv4').pack(side='left')
     ttk.Entry(fields,textvariable=address,width=18).pack(side='left',padx=5)
@@ -152,7 +170,7 @@ def gui(build,renderer):
                     raise ValueError('Host endpoint changed; prepare a fresh invitation')
             else:invite,own=Invite.parse(invitation.get()),None
         except ValueError as error:status.set(str(error));return
-        if not messagebox.askyesno('Trusted LAN','Start an unencrypted match on your trusted private network?',parent=root):return
+        if not messagebox.askyesno('Trusted LAN','Start an encrypted match on your trusted private network?',parent=root):return
         # Never reuse an invitation on a new host process.
         state['prepared']=None
         invitation.set('')

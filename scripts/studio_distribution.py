@@ -24,7 +24,7 @@ SCRIPTS = ('kairo_hub.py', 'kairo_hub_core.py', 'kairo_project_workflow.py',
            'create_kairo_project.py', 'kairo_world2d_editor.py', 'kairo_platformer_editor.py',
            'kairo_gameplay_editor.py', 'kairo_menu_designer.py', 'kairo_ui2d_designer.py',
            'kairo_audio2d_editor.py', 'kairo_vfx2d_editor.py', 'kairo_release.py', 'studio_game_export.py', 'install_local_windows_game.py',
-           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py', 'kairo_survival_workbench.py', 'kairo_multiplayer_workbench.py', 'kairo_matchmaking.py', 'kairo_lan_workbench.py')
+           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py', 'kairo_survival_workbench.py', 'kairo_multiplayer_workbench.py', 'kairo_matchmaking.py', 'kairo_lan_workbench.py', 'kairo_lan_tls.py')
 SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProject',
            'World2DProject', 'PhysicsWorld2DProject', 'SignalVault',
            'CombatArena', 'EnemyArena', 'NavigationArena', 'VisibleProjectileArena',
@@ -359,12 +359,12 @@ print(json.dumps({'schema':1,'worlds_validated':sorted(TEMPLATES),'native_surviv
                                  cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=100)
         print(lan_result.stdout,lan_result.stderr,flush=True)
         require(lan_result.returncode==0 and
-                'Actual private IPv4 TCP session: both ticket-bound clients verified all six authoritative turns.' in lan_result.stdout,
+                'Actual private IPv4 TLS session: plaintext and wrong certificates rejected; both clients verified all six turns.' in lan_result.stdout,
                 'Installed private LAN qualification failed')
-        lan_evidence={'schema':1,'transport':'private-ipv4-tcp',
+        lan_evidence={'schema':1,'transport':'private-ipv4-tls',
                       'same_host_private_interface':True,'authoritative_turns_verified':6,
                       'ticket_bound_clients':2,'invalid_endpoints_and_missing_ticket_rejected':True,
-                      'physical_two_device_qualified':False,'encrypted_transport':False}
+                      'physical_two_device_qualified':False,'encrypted_transport':True,'wrong_certificate_and_plaintext_rejected':True}
         creator_evidence = None
         if notices is not None:
             # Test the same installed Workbench export path used by creators.

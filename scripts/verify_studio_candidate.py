@@ -46,16 +46,18 @@ def verify_lan_evidence(index, receipt):
     lan = receipt.get('private_lan_validation')
     if 'scripts/kairo_lan_workbench.py' not in index and lan is None:
         return
+    encrypted = 'scripts/kairo_lan_tls.py' in index
     release.require('scripts/kairo_lan_workbench.py' in index and
                     isinstance(receipt.get('local_multiplayer_validation'),dict) and
                     isinstance(lan,dict) and lan.get('schema')==1 and
-                    lan.get('transport')=='private-ipv4-tcp' and
+                    lan.get('transport')==('private-ipv4-tls' if encrypted else 'private-ipv4-tcp') and
                     lan.get('same_host_private_interface') is True and
                     lan.get('authoritative_turns_verified')==6 and
                     lan.get('ticket_bound_clients')==2 and
                     lan.get('invalid_endpoints_and_missing_ticket_rejected') is True and
                     lan.get('physical_two_device_qualified') is False and
-                    lan.get('encrypted_transport') is False,
+                    lan.get('encrypted_transport') is encrypted and
+                    (not encrypted or lan.get('wrong_certificate_and_plaintext_rejected') is True),
                     'Missing or inconsistent private LAN evidence')
 
 

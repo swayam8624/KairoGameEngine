@@ -86,6 +86,12 @@ class Tests(unittest.TestCase):
             'ticket_bound_clients':2,'invalid_endpoints_and_missing_ticket_rejected':True,
             'physical_two_device_qualified':False,'encrypted_transport':False}}
         verify_lan_evidence(index,receipt)
+        tls_index={**index,'scripts/kairo_lan_tls.py':{}}
+        with self.assertRaisesRegex(ValueError,'private LAN evidence'):
+            verify_lan_evidence(tls_index,receipt)
+        tls_receipt={**receipt,'private_lan_validation':{**receipt['private_lan_validation'],
+            'transport':'private-ipv4-tls','encrypted_transport':True,'wrong_certificate_and_plaintext_rejected':True}}
+        verify_lan_evidence(tls_index,tls_receipt)
         with self.assertRaisesRegex(ValueError,'private LAN evidence'):
             verify_lan_evidence(index,{})
         with self.assertRaisesRegex(ValueError,'private LAN evidence'):

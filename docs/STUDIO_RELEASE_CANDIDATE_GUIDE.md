@@ -1,6 +1,6 @@
 # Kairo Studio — release candidate guide
 
-This is a developer-host desktop candidate, not a signed consumer installer. It contains the project Hub, native Editor and Player, project authoring tools, and 24 ordinary editable project starters, five strategy/story/defense starters, Checkpoint Sprint racing, two survival worlds and one local co-op game (33 in total), plus experimental private LAN mode. The qualified build artifacts are attached to GitHub Actions runs; do not mix files from different commits or platforms.
+This is a developer-host desktop candidate, not a signed consumer installer. It contains the project Hub, native Editor and Player, project authoring tools, and 24 ordinary editable project starters, five strategy/story/defense starters, Checkpoint Sprint racing, two survival worlds and one local co-op game (33 in total), plus authenticated private LAN mode. The qualified build artifacts are attached to GitHub Actions runs; do not mix files from different commits or platforms.
 
 ## Obtain and verify the candidate
 
@@ -91,15 +91,15 @@ use the same authoritative turn-based Co-op Relay game. Cancellation closes
 the Workbench's own native child processes. The host may need to allow this
 application through the operating system firewall on a trusted private network.
 
-The default local co-op remains loopback-only. Explicit LAN endpoints are
-restricted to numeric RFC1918 IPv4 addresses. No wildcard or public listener,
-router configuration, port forwarding, DNS or public matchmaking is included.
-Tickets are one-use admission secrets, not cryptographic transport security:
-the TCP protocol is unencrypted and is appropriate only for a trusted network.
-Do not expose this port to the public Internet. The same-host private-interface
-regression checks real TCP synchronization, not physical two-device or
-cross-network deployment. General scene replication and standalone
-multiplayer export remain outside this starter.
+Native co-op sockets listen only on loopback. The private listener binds to the
+specified RFC1918 address and requires TLS 1.3. Hosting requires the OpenSSL
+command-line tool to generate a fresh, short-lived certificate. The invitation
+contains the public certificate and a one-use seat ticket. Share it through a
+trusted private channel so the joining player can authenticate the host. The
+client validates and pins the certificate before sending any gameplay or ticket
+bytes. The hosted test covers both authorized seats and rejects plaintext and
+incorrect certificates. Physical two-device testing requires a second trusted
+device. Keep this listener off public networks.
 
 
 ## Local desktop acceptance and Codex handoff
@@ -139,7 +139,6 @@ through all three levels, drive Checkpoint Sprint, finish each lab scenario,
 modify and resume both survival worlds, and finish a real two-client co-op
 match. Capture screenshots and note usability defects, not merely launch success.
 Test physical LAN with two trusted devices if available; record it as untested
-otherwise. Fix defects and rerun the impacted gates. Do not expose plaintext
-LAN to the Internet. Specialized standalone exports and general encrypted
+otherwise. Fix defects and rerun the impacted gates. Keep LAN matches on trusted private networks. Specialized standalone exports and general encrypted
 Internet multiplayer remain separate implementation work. A native automated
 smoke pass does not certify interactive quality or release signing.

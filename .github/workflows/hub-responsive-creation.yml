@@ -16,6 +16,7 @@ on:
       - 'scripts/kairo_survival_workbench.py'
       - 'scripts/kairo_multiplayer_workbench.py'
       - 'scripts/kairo_lan_workbench.py'
+      - 'scripts/kairo_lan_tls.py'
       - 'scripts/tests/test_lan_workbench.py'
       - 'scripts/tests/test_multiplayer_supervisor.py'
       - 'scripts/kairo_matchmaking.py'
