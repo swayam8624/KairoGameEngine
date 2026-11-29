@@ -44,7 +44,7 @@ int main(int argc,char** argv)
         using namespace kairo::foundation::math;
         using namespace kairo::player::detail;
         bool smoke=false,survival=false;
-        bool validateWorld=false,strictSeed=false;
+        bool validateWorld=false,strictSeed=false,initializeWorld=false;
         std::optional<std::filesystem::path> savePath;
         std::uint64_t seed=42;
         auto backend=GraphicsBackend::Automatic;
@@ -53,6 +53,7 @@ int main(int argc,char** argv)
             const std::string_view arg=argv[i];
             if(arg=="--smoke")smoke=true;
             else if(arg=="--validate-world")validateWorld=true;
+            else if(arg=="--initialize-world")initializeWorld=true;
             else if(arg=="--strict-seed")strictSeed=true;
             else if(arg=="--survival")survival=true;
             else if(arg=="--save"&&i+1<argc)savePath=std::filesystem::path(argv[++i]);
@@ -76,7 +77,8 @@ int main(int argc,char** argv)
         std::optional<CraftCheckpoint> playerCheckpoint;
         std::uint64_t worldRevision=0;
         bool finalSaveFailed=false;
-        if(validateWorld&&smoke)throw std::invalid_argument("Choose validation or smoke.");
+        if((validateWorld&&smoke)||(initializeWorld&&(smoke||validateWorld||!savePath)))
+            throw std::invalid_argument("Choose validate, initialize with save path, or smoke.");
         const auto authoredSeed=seed;
         if(savePath&&std::filesystem::is_symlink(*savePath))
             throw std::invalid_argument("Craft save must not be a symlink.");
@@ -104,6 +106,15 @@ int main(int argc,char** argv)
         // as the streamed surface world. A failed write leaves the old save.
         if(strictSeed&&seed!=authoredSeed)
             throw std::invalid_argument("Saved seed differs from authored world.");
+        if(initializeWorld)
+        {
+            if(existingSave)throw std::invalid_argument("Initial world save already exists.");
+            const auto payload=EncodeCaveCraftSession(seed,*world,inventory);
+            const auto bytes=EncodeCraftEquipmentEnvelope(payload,equipment,CaveCraftMaximumBytes);
+            WriteCraftSaveFile(*savePath,bytes,CaveCraftMaximumBytes+CraftEquipmentOverhead+CraftCheckpointOverhead,false);
+            std::cout<<"Native cave survival world initialized; seed "<<seed<<'\n';
+            return 0;
+        }
         if(validateWorld)
         {
             std::cout<<"Native cave survival world validation passed; seed "<<seed<<'\n';
