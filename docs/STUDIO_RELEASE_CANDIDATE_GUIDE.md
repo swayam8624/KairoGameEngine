@@ -31,3 +31,25 @@ Linux uses the normal exported game archive and native runtime prerequisites; th
 The exact cumulative revision must pass the native Windows, Apple Silicon and Linux build/creator gates and artifact verification, with no outstanding relevant failure. Hosted software Vulkan rendering is not physical GPU qualification. These artifacts are unsigned, not notarized, and do not establish complete dependency closure, clean physical-host compatibility or third-party binary redistribution rights. Keep those distinctions in release notes. Do not publish the candidate as a generally supported consumer release until the appropriate additional requirements are satisfied.
 
 For engineering evidence and known failures see [STUDIO_FINAL_QUALIFICATION.md](STUDIO_FINAL_QUALIFICATION.md).
+
+
+## Survival worlds
+
+Choose **Survival worlds** in the Hub. Surface Survival and Cave Survival use the
+native streamed voxel hosts, not the general scene editor. Choose a name and an
+unsigned 64-bit generation seed (surface weather is optional), and create a
+fresh directory. The Workbench initializes a native save and immediately reads it
+back. Select Play / Resume to change the world in-game; F5 checkpoints, and
+normal exit saves dirty state. The world manifest and World.ksave belong together.
+A saved seed cannot be silently replaced by a different manifest seed.
+
+Validate reads the existing save without starting a renderer or mutating the
+world. Regression smoke uses the fixed native seed 42 without opening the user
+save, and checks real rendering and native gameplay transactions. It does not
+certify all possible procedural seeds or provide standalone game export.
+Only one cooperating Workbench operation may use a world at once. If a crash
+leaves .survival-active or World.ksave.write-lock behind, confirm all native
+hosts and workbenches for the project are closed before manually investigating
+the reservation; never remove a lock belonging to an active writer. Save
+replacement follows the existing local-filesystem atomic rename policy, not
+guaranteed crash durability or non-cooperating writer exclusion.
