@@ -140,7 +140,7 @@ jobs:
             Samples/PlatformerProject Samples/World2DProject Samples/PhysicsWorld2DProject \
             Samples/SignalVault Samples/CombatArena Samples/EnemyArena Samples/NavigationArena \
             Samples/VisibleProjectileArena Samples/HealthArena Samples/DoorArena Samples/EventArena \
-            Samples/TriggerArena Samples/AuthoredMenu Samples/MeshParticleArena Samples/CheckpointSprint | tar -xf - -C "$scratch"
+            Samples/TriggerArena Samples/AuthoredMenu Samples/MeshParticleArena Samples/CheckpointSprint Samples/FirstPersonGallery | tar -xf - -C "$scratch"
           python -B scripts/windows_ci_vulkan_driver.py "$KAIRO_CREATOR_ICD" -- python -B scripts/studio_distribution.py "$scratch" build/studio-msvc studio-windows-evidence \
               --dll-root "$CMAKE_PREFIX_PATH/bin" --notice-engine "$GITHUB_WORKSPACE" \
               --creator-runtime "$KAIRO_CREATOR_VCPKG" --creator-renderer auto
