@@ -3,6 +3,7 @@
 #include "RuntimePlatformer.hpp"
 #include "RuntimeStrategy.hpp"
 #include "RuntimeRpgSession.hpp"
+#include "RuntimeLabProject.hpp"
 #include "RuntimePoseLab.hpp"
 #include "RuntimeMenuFocus.hpp"
 #include <array>
@@ -115,4 +116,31 @@ namespace kairo::player::detail
         GameLabText(rects,canvas,4,70,172,"CRYSTAL "+std::to_string(q.Bag().Count("crystal"))+" GOLD "+std::to_string(q.Bag().Count("gold")),{1,.75f,.2f});
         return rects;
     }
+    // Present the actual authored branching graph, including locked choices.
+    // Two 27-character lines fit the same native bitmap font and canvas.
+    [[nodiscard]] inline GameLabRects StoryView(const StorySession& story,unsigned w,unsigned h)
+    {
+        RuntimeGridCanvas canvas(w,h,180,108);GameLabRects rects;
+        AddGameRect(rects,canvas.Rect(0,0,180,108),{.055f,.07f,.13f});
+        AddGameRect(rects,canvas.Rect(3,3,174,23),{.12f,.19f,.28f});
+        GameLabText(rects,canvas,7,11,166,"STORY CAMPAIGN",{.6f,.87f,1});
+        if(const auto* node=story.Dialogue.Current())
+        {
+            const auto& text=node->Text;
+            const std::size_t first=std::min<std::size_t>(27,text.size());
+            GameLabText(rects,canvas,6,31,168,std::string_view(text).substr(0,first),{1,1,1});
+            if(text.size()>first)GameLabText(rects,canvas,6,40,168,std::string_view(text).substr(first),{1,1,1});
+            for(std::size_t i=0;i<node->Choices.size();++i)
+            {
+                const auto y=53+static_cast<int>(i)*16;
+                const bool active=story.Dialogue.Available(i,story.Book);
+                AddGameRect(rects,canvas.Rect(5,y,170,13),active?GameLabColor{.13f,.34f,.35f}:GameLabColor{.22f,.24f,.28f});
+                GameLabText(rects,canvas,9,y+3,162,std::to_string(i+1)+" "+node->Choices[i].Label,active?GameLabColor{1,1,1}:GameLabColor{.55f,.57f,.6f});
+            }
+        }
+        else GameLabText(rects,canvas,6,42,168,story.Won()?"STORY COMPLETE":"ENDING REACHED",{.3f,1,.6f});
+        GameLabText(rects,canvas,6,94,168,"1 2 CHOOSE R RESTART",{.75f,.85f,1});
+        return rects;
+    }
+
 }

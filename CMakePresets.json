@@ -206,7 +206,7 @@
       "targets": [
         "KairoEditorApp",
         "KairoProjectCompiler",
-        "KairoPlayer"
+        "KairoPlayer", "KairoGameLab"
       ],
       "jobs": 2
     },
@@ -232,7 +232,7 @@
       "targets": [
         "KairoEditorApp",
         "KairoProjectCompiler",
-        "KairoPlayer",
+        "KairoPlayer", "KairoGameLab",
         "KairoWorld2DTool",
         "KairoWorld2DInputTool",
         "KairoWorld2DAudioTool",
