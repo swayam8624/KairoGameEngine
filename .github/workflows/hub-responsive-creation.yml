@@ -20,6 +20,11 @@ on:
       - 'scripts/tests/authored_lab_replay.cpp'
       - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
       - 'Runtime/KairoPlayer/RuntimeTowerDefense.hpp'
+      - 'Runtime/KairoPlayer/RuntimePerspectiveRig.hpp'
+      - 'Runtime/KairoPlayer/tests/RuntimePerspectiveRigTests.cpp'
+      - 'Runtime/KairoPlayer/RuntimeCombatBridge.cppm'
+      - 'Runtime/KairoPlayer/RuntimeInputBridge.cppm'
+      - 'Runtime/KairoPlayer/main.cpp'
       - 'Runtime/KairoPlayer/RuntimeGameLabView.hpp'
       - 'Runtime/KairoPlayer/GameLab.cpp'
       - 'scripts/tests/test_expanded_catalog.py'
@@ -70,3 +75,13 @@ jobs:
 
       - name: Verify native race progression and first-party project transactions
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_racing_template.py -v
+
+      - name: Verify C++23 view-relative movement and independent 3D projectile direction
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          c++ -std=c++23 -Wall -Wextra -Werror -I Runtime/KairoPlayer \
+            Runtime/KairoPlayer/tests/RuntimePerspectiveRigTests.cpp -o "$scratch/perspective"
+          "$scratch/perspective"
