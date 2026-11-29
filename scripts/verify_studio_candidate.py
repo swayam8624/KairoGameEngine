@@ -80,6 +80,12 @@ def verify_candidate(folder, target, commit):
     tools = imports.get('tools', [])
     lab = receipt.get('specialized_project_validation')
     race = receipt.get('racing_project_validation')
+    fps = receipt.get('first_person_project_validation')
+    if fps is not None:
+        release.require(isinstance(fps,dict) and fps.get('schema')==1 and fps.get('project')=='first-person-gallery'
+                        and fps.get('native_aim_defeat_and_capture') is True
+                        and fps.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing first-person aim and capture qualification')
     expected_tools = 9 if race is not None else (8 if lab is not None else 7)
     if race is not None:
         release.require(lab is not None and isinstance(race,dict) and race.get('schema')==1
