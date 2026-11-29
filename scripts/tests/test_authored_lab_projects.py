@@ -28,6 +28,10 @@ class AuthoredLabTests(unittest.TestCase):
                 path=root/(key+'.klab');path.write_text(source,encoding='ascii');paths.append(path)
             subprocess.run([str(executable),*map(str,paths)],check=True,timeout=30)
             malformed = [
+                TEMPLATES['relay-defense'][1].replace('#..P..P..P...#','#..P.=P..P...#'),
+                TEMPLATES['relay-defense'][1].replace('build 3 2','build 1 3'),
+                TEMPLATES['relay-defense'][1].replace('gold 12','gold 3'),
+                TEMPLATES['relay-defense'][1].replace('tick 150','tick 1'),
                 TEMPLATES['resource-relay'][1].replace('tick 100','tick 1'),
                 TEMPLATES['resource-relay'][1].replace('goal 6','goal 6000'),
                 TEMPLATES['midnight-signal'][1].replace('bridge listen decode','missing listen decode'),

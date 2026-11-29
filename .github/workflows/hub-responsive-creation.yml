@@ -19,6 +19,7 @@ on:
       - 'scripts/tests/test_authored_lab_projects.py'
       - 'scripts/tests/authored_lab_replay.cpp'
       - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
+      - 'Runtime/KairoPlayer/RuntimeTowerDefense.hpp'
       - 'Runtime/KairoPlayer/RuntimeGameLabView.hpp'
       - 'Runtime/KairoPlayer/GameLab.cpp'
       - 'scripts/tests/test_expanded_catalog.py'
@@ -64,7 +65,7 @@ jobs:
       - name: Create all 22 catalog projects and replay new worlds using C++23
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_expanded_catalog.py -v
 
-      - name: Replay all four authored strategy and story projects and reject invalid edits
+      - name: Replay all five authored strategy, story and defense projects and reject invalid edits
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_authored_lab_projects.py -v
 
       - name: Verify native race progression and first-party project transactions
