@@ -38,6 +38,7 @@
 
 import Kairo.Assets.AssetID;
 import Kairo.EngineCore.InputMap;
+import Kairo.EngineCore.Input;
 import Kairo.EngineCore.Entity;
 import Kairo.Foundation.Math;
 import Kairo.Player.RuntimeProject;
