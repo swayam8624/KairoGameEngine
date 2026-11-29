@@ -80,6 +80,12 @@ def verify_candidate(folder, target, commit):
     tools = imports.get('tools', [])
     lab = receipt.get('specialized_project_validation')
     race = receipt.get('racing_project_validation')
+    orbit = receipt.get('third_person_project_validation')
+    if orbit is not None:
+        release.require(isinstance(orbit,dict) and orbit.get('schema')==1 and orbit.get('project')=='third-person-action'
+                        and orbit.get('native_obstruction_defeat_and_capture') is True
+                        and orbit.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing third-person orbit and combat qualification')
     fps = receipt.get('first_person_project_validation')
     if fps is not None:
         release.require(isinstance(fps,dict) and fps.get('schema')==1 and fps.get('project')=='first-person-gallery'
