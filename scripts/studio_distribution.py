@@ -296,16 +296,38 @@ print(json.dumps({'schema':1,'project':'checkpoint-sprint',
             orbit_evidence['native_obstruction_defeat_and_capture']=True
         survival_code = '''from pathlib import Path
 import json, sys
-from kairo_survival_workbench import TEMPLATES, create, run
+from kairo_survival_workbench import TEMPLATES, World, create, run, read
 root, projects = map(Path, sys.argv[1:3])
 renderer = sys.argv[3]
 build = root / 'build/game-clang'
 for kind in TEMPLATES:
     project = create(projects, 'Survival ' + kind, kind, 42, kind=='surface', build)
+    save=project.parent/'World.ksave'
+    original=save.read_bytes()
+    assert original
+    print(run(build,project,'validate'),flush=True)
+    try:
+        run(build,project,'initialize')
+    except ValueError:
+        pass
+    else:
+        raise RuntimeError('Existing world save was accepted for initialization')
+    manifest=project.read_bytes()
+    world=read(project)
+    project.write_bytes(World(world.name,kind,43,world.weather).encode())
+    try:
+        try:
+            run(build,project,'validate')
+        except ValueError:
+            pass
+        else:
+            raise RuntimeError('Mismatched saved seed was accepted')
+    finally:
+        project.write_bytes(manifest)
     print(run(build,project,'validate'),flush=True)
     if renderer != 'none':
         print(run(build,project,'smoke',renderer),flush=True)
-    assert not (project.parent/'World.ksave').exists()
+    assert save.read_bytes()==original
     assert not (project.parent/'.survival-active').exists()
 print(json.dumps({'schema':1,'worlds_validated':sorted(TEMPLATES),'native_survival_smokes':renderer!='none',
                   'user_save_untouched':True,'renderer':renderer}))
