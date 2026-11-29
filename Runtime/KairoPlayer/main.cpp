@@ -479,6 +479,8 @@ int main(int argc, char** argv)
                 throw std::invalid_argument("First-person camera must have a bounded vertical eye offset.");
             eyeHeight=offset.y;
         }
+        if(firstPerson&&input.HasAction("Look")&&project.InputMap().FindAction("Look")->Type!=kairo::engine::InputActionValueType::Axis2D)
+            throw std::invalid_argument("First-person Look must be axis2d.");
         if(arguments.AimSmoke&&!firstPerson)
             throw std::invalid_argument("--aim-smoke requires a first-person camera.");
         // Headless validation stops before graphics initialization.
@@ -563,7 +565,7 @@ int main(int argc, char** argv)
             if(combat.DefeatedTargets().empty())
                 throw std::runtime_error("First-person view-directed attack did not defeat an authored target.");
             combat.ClearInput();combat.CancelFlights();
-            combatPresentation.Step(0.f,&bridge);
+            combatPresentation.Step(1.f/60.f,&bridge);
             std::cout<<"Native first-person aim and target defeat passed.\n";
         }
         renderer.SubmitRenderScene(bridge.BuildScene());
