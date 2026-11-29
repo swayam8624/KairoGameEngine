@@ -76,7 +76,8 @@
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "KAIRO_GAME_ENGINE_BUILD_RACING_SAMPLE": "ON",
         "KAIRO_GAME_ENGINE_BUILD_PHYSICS_SANDBOX": "OFF",
-        "KAIRO_GAME_ENGINE_BUILD_BENCHMARKS": "OFF"
+        "KAIRO_GAME_ENGINE_BUILD_BENCHMARKS": "OFF",
+        "KAIRO_PLAYER_BUILD_PROCEDURAL_TERRAIN": "ON"
       }
     },
     {
@@ -142,7 +143,8 @@
         "KAIRO_GAME_ENGINE_BUILD_PHASE1_SAMPLE": "OFF",
         "KAIRO_GAME_ENGINE_BUILD_RACING_SAMPLE": "ON",
         "KAIRO_GAME_ENGINE_BUILD_RAYTRACER": "OFF",
-        "KAIRO_GAME_ENGINE_BUILD_BENCHMARKS": "OFF"
+        "KAIRO_GAME_ENGINE_BUILD_BENCHMARKS": "OFF",
+        "KAIRO_PLAYER_BUILD_PROCEDURAL_TERRAIN": "ON"
       }
     },
     {
@@ -160,7 +162,8 @@
         "KAIRO_GAME_ENGINE_BUILD_AI_CLOUD": "OFF",
         "KAIRO_GAME_ENGINE_BUILD_COMPUTE_STACK": "OFF",
         "KAIRO_GAME_ENGINE_BUILD_MIGRATION": "OFF",
-        "KAIRO_GAME_ENGINE_ENABLE_PACKAGING": "OFF"
+        "KAIRO_GAME_ENGINE_ENABLE_PACKAGING": "OFF",
+        "KAIRO_PLAYER_BUILD_PROCEDURAL_TERRAIN": "ON"
       }
     }
   ],
@@ -207,7 +210,11 @@
       "targets": [
         "KairoEditorApp",
         "KairoProjectCompiler",
-        "KairoPlayer", "KairoGameLab", "KairoRacingGame"
+        "KairoPlayer",
+        "KairoGameLab",
+        "KairoRacingGame",
+        "KairoCraftStream",
+        "KairoCraftCaves"
       ],
       "jobs": 2
     },
@@ -233,7 +240,9 @@
       "targets": [
         "KairoEditorApp",
         "KairoProjectCompiler",
-        "KairoPlayer", "KairoGameLab", "KairoRacingGame",
+        "KairoPlayer",
+        "KairoGameLab",
+        "KairoRacingGame",
         "KairoWorld2DTool",
         "KairoWorld2DInputTool",
         "KairoWorld2DAudioTool",
@@ -253,7 +262,9 @@
         "KairoEditorPhysicsPreviewTests",
         "KairoEditorWindowsProcessArgumentsTests",
         "KairoEntityModuleBoundaryTests",
-        "KairoPlayerOverlayBackendTests"
+        "KairoPlayerOverlayBackendTests",
+        "KairoCraftStream",
+        "KairoCraftCaves"
       ]
     }
   ],
