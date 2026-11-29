@@ -24,7 +24,7 @@ SCRIPTS = ('kairo_hub.py', 'kairo_hub_core.py', 'kairo_project_workflow.py',
            'create_kairo_project.py', 'kairo_world2d_editor.py', 'kairo_platformer_editor.py',
            'kairo_gameplay_editor.py', 'kairo_menu_designer.py', 'kairo_ui2d_designer.py',
            'kairo_audio2d_editor.py', 'kairo_vfx2d_editor.py', 'kairo_release.py', 'studio_game_export.py', 'install_local_windows_game.py',
-           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py', 'kairo_survival_workbench.py')
+           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py', 'kairo_survival_workbench.py', 'kairo_multiplayer_workbench.py', 'kairo_matchmaking.py')
 SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProject',
            'World2DProject', 'PhysicsWorld2DProject', 'SignalVault',
            'CombatArena', 'EnemyArena', 'NavigationArena', 'VisibleProjectileArena',
@@ -32,7 +32,7 @@ SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProj
            'MeshParticleArena', 'CheckpointSprint', 'FirstPersonGallery', 'ThirdPersonAction')
 TOOLS = {'components/KairoEditor': ('KairoEditorApp', 'KairoProjectCompiler'),
          'Runtime/KairoPlayer': ('KairoPlayer', 'KairoWorld2DTool', 'KairoWorld2DInputTool',
-                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab', 'KairoCraftStream', 'KairoCraftCaves'),
+                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab', 'KairoCraftStream', 'KairoCraftCaves', 'KairoCoopLab', 'KairoCoopClient'),
          'Samples/KairoRacingGame': ('KairoRacingGame',)}
 MAX_BYTES = 4 * 1024**3
 MAX_FILES = 20000
@@ -340,6 +340,17 @@ print(json.dumps({'schema':1,'worlds_validated':sorted(TEMPLATES),'native_surviv
         require(survival_evidence['worlds_validated']==['caves','surface'] and survival_evidence['user_save_untouched']
                 and (lab_renderer=='none' or survival_evidence['native_survival_smokes']),
                 'Missing survival world qualification')
+        coop_evidence={'schema':1,'project':'coop-relay','transport':'loopback-tcp',
+                       'native_two_client_victory_and_capture':False,'renderer':lab_renderer}
+        if lab_renderer!='none':
+            result=subprocess.run([sys.executable,'-B',str(installed/'scripts/kairo_multiplayer_workbench.py'),
+                                   '--build',str(installed/'build/game-clang'),'--renderer',lab_renderer,'--smoke'],
+                                  cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=150)
+            print(result.stdout,result.stderr,flush=True)
+            require(result.returncode==0 and
+                    'Both graphical clients reached the same authoritative victory and changed actual native captures' in result.stdout,
+                    'Local multiplayer native qualification failed')
+            coop_evidence['native_two_client_victory_and_capture']=True
         creator_evidence = None
         if notices is not None:
             # Test the same installed Workbench export path used by creators.
@@ -430,6 +441,7 @@ unpack(archive, projects / 'Exported game')
                    'first_person_project_validation': fps_evidence,
                    'third_person_project_validation': orbit_evidence,
                    'survival_project_validation': survival_evidence,
+                   'local_multiplayer_validation': coop_evidence,
                    'editor_and_player_graphical_smoke': graphical,
                    'native_import_inventory_sha256': hashlib.sha256(import_bytes).hexdigest(),
                    'native_target': imports['target'], 'native_tools_inspected': len(imports['tools']),
