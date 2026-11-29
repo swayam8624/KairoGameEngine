@@ -77,7 +77,7 @@ def binary(build,kind):
 
 
 def command(build,project,action,renderer='auto'):
-    if action not in ('validate','play','smoke') or renderer not in ('auto','metal','vulkan'):
+    if action not in ('initialize','validate','play','smoke') or renderer not in ('auto','metal','vulkan'):
         raise ValueError('Unsupported survival action or renderer')
     project=Path(project).absolute()
     world=read(project)
@@ -97,6 +97,7 @@ def command(build,project,action,renderer='auto'):
             raise ValueError('World save is not a regular file')
         args.extend(('--save',str(save)))
         if action=='validate':args.append('--validate-world')
+        elif action=='initialize':args.append('--initialize-world')
     return args
 
 
@@ -118,7 +119,8 @@ def run(build,project,action='validate',renderer='auto'):
     args=command(build,project,action,renderer)
     world=read(project)
     kind='surface' if world.kind=='surface' else 'cave'
-    markers={'validate':(f'Native {kind} survival world validation passed; seed {world.seed}',),
+    markers={'initialize':(f'Native {kind} survival world initialized; seed {world.seed}',),
+             'validate':(f'Native {kind} survival world validation passed; seed {world.seed}',),
              'smoke':(('Survival mining, inventory save roundtrip and material-consuming placement passed',
                        'Streamed Craft: 80 loads') if kind=='surface' else
                       ('Cave native: 90 loads','HUD and inventory roundtrip')),
@@ -140,10 +142,12 @@ def create(parent,name,kind,seed,weather,build):
     project=root/'World.ksurvival'
     try:
         with project.open('xb') as stream:stream.write(world.encode())
-        run(build,project)
+        run(build,project,'initialize')
+        run(build,project,'validate')
         return project
     except BaseException:
         project.unlink(missing_ok=True)
+        (root/'World.ksave').unlink(missing_ok=True)
         root.rmdir()
         raise
 
@@ -209,6 +213,7 @@ def gui(build,renderer):
         def task():
             run(build,project,'validate',renderer)
             run(build,project,action,renderer)
+            if action=='play':run(build,project,'validate',renderer)
             return {'validate':'Native world and save validated.','play':'Game closed; native save checked.',
                     'smoke':'Fixed-seed native regression passed; your save was untouched.'}[action]
         submit(task,status.set)
