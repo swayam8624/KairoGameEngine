@@ -68,6 +68,7 @@ class Hub(ttk.Frame):
         ttk.Button(nav, text="Game installer…", command=self.open_game_installer).pack(fill="x", pady=3)
         ttk.Button(nav, text="Strategy / story / defense…", command=self.open_lab_workbench).pack(fill="x", pady=3)
         ttk.Button(nav, text="Racing…", command=self.open_racing_workbench).pack(fill="x", pady=3)
+        ttk.Button(nav, text="Survival worlds…", command=self.open_survival_workbench).pack(fill="x", pady=3)
         self.content = ttk.Frame(self, style="Hub.TFrame")
         self.content.grid(row=1, column=1, sticky="nsew")
         self.content.columnconfigure(0, weight=1)
@@ -364,6 +365,34 @@ class Hub(ttk.Frame):
                 self.status.set("Removed from recents; project files are unchanged.")
             except (OSError, ValueError) as error:
                 self.status.set(str(error))
+
+    def open_survival_workbench(self):
+        if self.process is not None or self.future is not None:
+            self.status.set("Another project tool or creation is already active.")
+            return
+        try:
+            from kairo_survival_workbench import binary
+            binary(self.build.get(), "surface")
+            binary(self.build.get(), "caves")
+            script = self.root / "scripts/kairo_survival_workbench.py"
+            if not script.is_file():
+                raise ValueError("Survival workbench missing")
+            renderer = self.renderer.get()
+            if renderer not in ("auto", "vulkan", "metal"):
+                raise ValueError("Survival requires Vulkan or Metal")
+            self.log = tempfile.TemporaryFile(mode="w+b")
+            self.process = subprocess.Popen(
+                [sys.executable, "-B", str(script.resolve()), "--build", str(Path(self.build.get()).resolve()),
+                 "--renderer", renderer], cwd=self.root, stdout=self.log, stderr=subprocess.STDOUT)
+            self.process_label = "Survival Workbench"
+            self.status.set("Survival workbench running.")
+            self.update_project_actions()
+            self.after(100, self.poll_project_tool)
+        except (OSError, ValueError) as error:
+            if self.log is not None:
+                self.log.close()
+                self.log = None
+            self.status.set(f"Cannot open Survival Workbench: {error}")
 
     def open_racing_workbench(self):
         if self.process is not None or self.future is not None:

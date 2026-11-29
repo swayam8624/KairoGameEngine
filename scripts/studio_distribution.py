@@ -24,7 +24,7 @@ SCRIPTS = ('kairo_hub.py', 'kairo_hub_core.py', 'kairo_project_workflow.py',
            'create_kairo_project.py', 'kairo_world2d_editor.py', 'kairo_platformer_editor.py',
            'kairo_gameplay_editor.py', 'kairo_menu_designer.py', 'kairo_ui2d_designer.py',
            'kairo_audio2d_editor.py', 'kairo_vfx2d_editor.py', 'kairo_release.py', 'studio_game_export.py', 'install_local_windows_game.py',
-           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py')
+           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py', 'kairo_survival_workbench.py')
 SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProject',
            'World2DProject', 'PhysicsWorld2DProject', 'SignalVault',
            'CombatArena', 'EnemyArena', 'NavigationArena', 'VisibleProjectileArena',
@@ -32,7 +32,7 @@ SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProj
            'MeshParticleArena', 'CheckpointSprint', 'FirstPersonGallery', 'ThirdPersonAction')
 TOOLS = {'components/KairoEditor': ('KairoEditorApp', 'KairoProjectCompiler'),
          'Runtime/KairoPlayer': ('KairoPlayer', 'KairoWorld2DTool', 'KairoWorld2DInputTool',
-                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab'),
+                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab', 'KairoCraftStream', 'KairoCraftCaves'),
          'Samples/KairoRacingGame': ('KairoRacingGame',)}
 MAX_BYTES = 4 * 1024**3
 MAX_FILES = 20000
@@ -294,6 +294,52 @@ print(json.dumps({'schema':1,'project':'checkpoint-sprint',
                     and 'Native third-person facing and target defeat passed.' in result.stdout
                     and 'Native viewport smoke passed' in result.stdout,'Third-person native orbit qualification failed')
             orbit_evidence['native_obstruction_defeat_and_capture']=True
+        survival_code = '''from pathlib import Path
+import json, sys
+from kairo_survival_workbench import TEMPLATES, World, create, run, read
+root, projects = map(Path, sys.argv[1:3])
+renderer = sys.argv[3]
+build = root / 'build/game-clang'
+for kind in TEMPLATES:
+    project = create(projects, 'Survival ' + kind, kind, 42, kind=='surface', build)
+    save=project.parent/'World.ksave'
+    original=save.read_bytes()
+    assert original
+    print(run(build,project,'validate'),flush=True)
+    try:
+        run(build,project,'initialize')
+    except ValueError:
+        pass
+    else:
+        raise RuntimeError('Existing world save was accepted for initialization')
+    manifest=project.read_bytes()
+    world=read(project)
+    project.write_bytes(World(world.name,kind,43,world.weather).encode())
+    try:
+        try:
+            run(build,project,'validate')
+        except ValueError:
+            pass
+        else:
+            raise RuntimeError('Mismatched saved seed was accepted')
+    finally:
+        project.write_bytes(manifest)
+    print(run(build,project,'validate'),flush=True)
+    if renderer != 'none':
+        print(run(build,project,'smoke',renderer),flush=True)
+    assert save.read_bytes()==original
+    assert not (project.parent/'.survival-active').exists()
+print(json.dumps({'schema':1,'worlds_validated':sorted(TEMPLATES),'native_survival_smokes':renderer!='none',
+                  'user_save_untouched':True,'renderer':renderer}))
+'''
+        result=subprocess.run([sys.executable,'-B','-c',survival_code,str(installed),str(projects),lab_renderer],
+                              cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=720)
+        print(result.stdout,result.stderr,flush=True)
+        require(result.returncode==0,'Native survival qualification failed')
+        survival_evidence=json.loads(result.stdout.strip().splitlines()[-1])
+        require(survival_evidence['worlds_validated']==['caves','surface'] and survival_evidence['user_save_untouched']
+                and (lab_renderer=='none' or survival_evidence['native_survival_smokes']),
+                'Missing survival world qualification')
         creator_evidence = None
         if notices is not None:
             # Test the same installed Workbench export path used by creators.
@@ -383,6 +429,7 @@ unpack(archive, projects / 'Exported game')
                    'racing_project_validation': racing_evidence,
                    'first_person_project_validation': fps_evidence,
                    'third_person_project_validation': orbit_evidence,
+                   'survival_project_validation': survival_evidence,
                    'editor_and_player_graphical_smoke': graphical,
                    'native_import_inventory_sha256': hashlib.sha256(import_bytes).hexdigest(),
                    'native_target': imports['target'], 'native_tools_inspected': len(imports['tools']),

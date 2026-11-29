@@ -13,6 +13,10 @@ on:
       - 'scripts/kairo_template_variants.py'
       - 'scripts/kairo_lab_workbench.py'
       - 'scripts/kairo_racing_workbench.py'
+      - 'scripts/kairo_survival_workbench.py'
+      - 'scripts/tests/test_survival_workbench.py'
+      - 'Runtime/KairoPlayer/CraftStreamDemo.cpp'
+      - 'Runtime/KairoPlayer/CraftCaveDemo.cpp'
       - 'scripts/tests/test_racing_template.py'
       - 'Samples/KairoRacingGame/RaceProgress*'
       - 'Samples/CheckpointSprint/**'
@@ -86,3 +90,6 @@ jobs:
           c++ -std=c++23 -Wall -Wextra -Werror -I Runtime/KairoPlayer \
             Runtime/KairoPlayer/tests/RuntimePerspectiveRigTests.cpp -o "$scratch/perspective"
           "$scratch/perspective"
+
+      - name: Verify persistent survival project manifests and save isolation
+        run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_survival_workbench.py -v

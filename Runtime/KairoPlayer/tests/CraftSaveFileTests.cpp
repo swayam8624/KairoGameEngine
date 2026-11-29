@@ -61,6 +61,15 @@ int main()
     Check(Reject([&]{(void)ReadCraftSaveFile(directory,limit);}),"Directory read accepted");
     Check(Reject([&]{(void)ReadCraftSaveFile(scratch.Path/"missing",limit);}),"Missing save accepted");
     Check(ReadCraftSaveFile(path,limit)==previous,"Failed writes damaged previous save");
+    // Fresh worlds may initialize only an absent save, even when the
+    // same project is reopened or another cooperating writer has won.
+    const auto initial=scratch.Path/"fresh-world.kcraft";
+    WriteCraftSaveFile(initial,previous,limit,false);
+    const std::vector<std::uint8_t> different{1,2,3,4};
+    Check(Reject([&]{WriteCraftSaveFile(initial,different,limit,false);}),"Existing initial save overwritten");
+    Check(ReadCraftSaveFile(initial,limit)==previous,"Initial save changed after rejection");
+    auto initialLock=initial;initialLock+=".write-lock";
+    Check(!std::filesystem::exists(initialLock),"Rejected initial write leaked reservation");
     // Exercise the real v5 envelope and both underlying world codecs on disk.
     for(std::uint64_t seed=0;seed<128;++seed)
     {

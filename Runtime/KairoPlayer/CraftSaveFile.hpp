@@ -39,7 +39,7 @@ namespace kairo::player::detail
     // Existing destination is replaced only after the staged stream closes;
     // the caller owns the parent directory and must handle reported failures.
     inline void WriteCraftSaveFile(const std::filesystem::path& path,
-        std::span<const std::uint8_t> bytes,std::size_t maximum)
+        std::span<const std::uint8_t> bytes,std::size_t maximum,bool replace=true)
     {
         if(path.empty()||bytes.empty()||bytes.size()>maximum||
             bytes.size()>static_cast<std::uintmax_t>(std::numeric_limits<std::streamsize>::max()))
@@ -58,6 +58,10 @@ namespace kairo::player::detail
         };
         try
         {
+            // Initial world publication shares the same cooperating-writer
+            // reservation, but never intentionally replaces an existing save.
+            if(!replace&&(std::filesystem::exists(path)||std::filesystem::is_symlink(path)))
+                throw std::runtime_error("Initial Craft save already exists.");
             std::ofstream file(staged,std::ios::binary|std::ios::trunc);
             if(!file||!file.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size())))
                 throw std::runtime_error("Craft save write failed.");
