@@ -44,6 +44,7 @@ int main(int argc,char** argv)
         using namespace kairo::foundation::math;
         using namespace kairo::player::detail;
         bool smoke=false,survival=false;
+        bool validateWorld=false,strictSeed=false;
         std::optional<std::filesystem::path> savePath;
         std::uint64_t seed=42;
         auto backend=GraphicsBackend::Automatic;
@@ -51,6 +52,8 @@ int main(int argc,char** argv)
         {
             const std::string_view arg=argv[i];
             if(arg=="--smoke")smoke=true;
+            else if(arg=="--validate-world")validateWorld=true;
+            else if(arg=="--strict-seed")strictSeed=true;
             else if(arg=="--survival")survival=true;
             else if(arg=="--save"&&i+1<argc)savePath=std::filesystem::path(argv[++i]);
             else if(arg=="--renderer"&&i+1<argc)backend=ParseGraphicsBackend(argv[++i]);
@@ -63,11 +66,6 @@ int main(int argc,char** argv)
             else throw std::invalid_argument("KairoCraftCaves [--seed N] [--renderer backend] [--survival] [--save path] [--smoke]");
         }
         if(smoke&&savePath)throw std::invalid_argument("Smoke mode does not touch user saves.");
-        RendererRuntime renderer({"Kairo Craft Caves",960u,540u,!smoke,backend});
-        CraftHudViewport hudViewport;
-        const bool nativeHud=renderer.SupportsViewportOverlay();
-        renderer.ResizeViewport(hudViewport.Width,hudViewport.Height);
-        renderer.SetViewportShadingMode(ViewportShadingMode::Lit);
         using P=CaveWindowPlan<1>;
         using W=CaveCraftWorldEdits;
         using Pub=VoxelMeshPublication<MeshHandle,P::Capacity>;
@@ -78,7 +76,13 @@ int main(int argc,char** argv)
         std::optional<CraftCheckpoint> playerCheckpoint;
         std::uint64_t worldRevision=0;
         bool finalSaveFailed=false;
+        if(validateWorld&&smoke)throw std::invalid_argument("Choose validation or smoke.");
+        const auto authoredSeed=seed;
+        if(savePath&&std::filesystem::is_symlink(*savePath))
+            throw std::invalid_argument("Craft save must not be a symlink.");
         const bool existingSave=savePath&&std::filesystem::exists(*savePath);
+        if(existingSave&&!std::filesystem::is_regular_file(*savePath))
+            throw std::invalid_argument("Craft save must be a regular file.");
         if(existingSave)
         {
             const auto bytes=ReadCraftSaveFile(*savePath,CaveCraftMaximumBytes+CraftEquipmentOverhead+CraftCheckpointOverhead);
@@ -98,6 +102,18 @@ int main(int argc,char** argv)
         }
         // Save only when a path is supplied, using the same single-writer replacement policy
         // as the streamed surface world. A failed write leaves the old save.
+        if(strictSeed&&seed!=authoredSeed)
+            throw std::invalid_argument("Saved seed differs from authored world.");
+        if(validateWorld)
+        {
+            std::cout<<"Native cave survival world validation passed; seed "<<seed<<'\n';
+            return 0;
+        }
+        RendererRuntime renderer({"Kairo Craft Caves",960u,540u,!smoke,backend});
+        CraftHudViewport hudViewport;
+        const bool nativeHud=renderer.SupportsViewportOverlay();
+        renderer.ResizeViewport(hudViewport.Width,hudViewport.Height);
+        renderer.SetViewportShadingMode(ViewportShadingMode::Lit);
         const auto save=[&]()
         {
             if(!savePath)return;
