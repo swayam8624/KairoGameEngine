@@ -21,6 +21,7 @@ on:
       - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
       - 'Runtime/KairoPlayer/RuntimeTowerDefense.hpp'
       - 'Runtime/KairoPlayer/RuntimePerspectiveRig.hpp'
+      - 'Runtime/KairoPlayer/RuntimeOrbitRig.hpp'
       - 'Runtime/KairoPlayer/tests/RuntimePerspectiveRigTests.cpp'
       - 'Runtime/KairoPlayer/RuntimeCombatBridge.cppm'
       - 'Runtime/KairoPlayer/RuntimeInputBridge.cppm'
