@@ -10,7 +10,7 @@ namespace kairo::player::detail
     class CoopWorker
     {
     public:
-        explicit CoopWorker(std::uint16_t port):m_Client(port),m_Slot(m_Client.Slot()),m_Visible(m_Client.State()){}
+        explicit CoopWorker(std::uint16_t port,std::string_view address="127.0.0.1"):m_Client(port,address),m_Slot(m_Client.Slot()),m_Visible(m_Client.State()){}
         ~CoopWorker()
         {
             if(m_Pending.valid()){m_Client.Interrupt();m_Pending.wait();}
