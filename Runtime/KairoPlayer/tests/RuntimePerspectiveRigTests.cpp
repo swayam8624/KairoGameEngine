@@ -1,4 +1,5 @@
 #include "RuntimePerspectiveRig.hpp"
+#include "RuntimeOrbitRig.hpp"
 #include "RuntimeProjectileFlight.hpp"
 #include <cmath>
 #include <iostream>
@@ -42,6 +43,22 @@ int main()
         flights.Step(.1,[](auto,auto,double){return std::optional<std::uint32_t>{};},[](auto){});
         require(flights.Size()==1&&flights.Flights()[0].Position[1]>1&&flights.Flights()[0].Position[2]<0,
                 "View-directed projectile lost vertical travel");
+        require(near(OrbitClearance(4,{}),4),"Unobstructed orbit distance changed");
+        require(near(OrbitClearance(4,2.f),1.85),"Camera crossed obstruction padding");
+        require(OrbitClearance(4,.03f)<.03f,"Near obstacle forced camera through wall");
+        bool rejected=false;
+        try{(void)OrbitClearance(4,5.f);}catch(const std::invalid_argument&){rejected=true;}
+        require(rejected,"Out-of-range collision accepted");
+        RuntimeCharacterFacing facing;
+        facing.Observe(1,0);
+        require(near(facing.Direction()[0],1)&&near(facing.Direction()[1],0),"Facing did not follow movement");
+        const auto rotation=facing.RotationY();
+        require(near(-2*rotation[0]*rotation[1],1),"Visible rotation did not face +X");
+        facing.Observe(0,0);
+        require(near(facing.Direction()[0],1),"Idle lost previous facing");
+        facing.Observe(0,1);
+        require(near(facing.Direction()[1],1),"Reverse facing incorrect");
+        std::cout<<"Third-person orbit clearance and character-facing tests passed\n";
         std::cout<<"First-person perspective and 3D projectile tests passed\n";
     }
     catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
