@@ -84,6 +84,27 @@ class HubLayoutTests(unittest.TestCase):
         self.assertEqual(self.hub.template.get(), 'jumpcourse')
         self.assertTrue(self.hub.create_button.winfo_viewable())
 
+    def test_specialized_page_remains_navigable(self):
+        self.hub.show('specialized')
+        canvas = self.hub.special_canvas
+        self.assertEqual(len(self.hub.special_buttons), 5)
+        for geometry in ('1280x900', '1024x760', '850x540'):
+            self.window.geometry(geometry)
+            self.window.update()
+            self.assertGreater(canvas.winfo_height(), 80)
+            for button in self.hub.special_buttons:
+                button.event_generate('<FocusIn>')
+                self.window.update()
+                self.assertTrue(button.winfo_viewable())
+                self.assertGreaterEqual(button.winfo_rooty(), canvas.winfo_rooty()-1)
+                self.assertLessEqual(button.winfo_rooty()+button.winfo_height(),
+                                     canvas.winfo_rooty()+canvas.winfo_height()+1)
+                self.assertLessEqual(button.winfo_rootx()+button.winfo_width(),
+                                     self.window.winfo_rootx()+self.window.winfo_width())
+        self.hub.show('new')
+        self.window.update()
+        self.assertTrue(self.hub.create_button.winfo_viewable())
+
     def test_create_button_preserves_real_project_and_recents(self):
         self.window.geometry('850x690')
         self.hub.name.set('GUI Fixture')
