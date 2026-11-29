@@ -29,7 +29,7 @@ SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProj
            'World2DProject', 'PhysicsWorld2DProject', 'SignalVault',
            'CombatArena', 'EnemyArena', 'NavigationArena', 'VisibleProjectileArena',
            'HealthArena', 'DoorArena', 'EventArena', 'TriggerArena', 'AuthoredMenu',
-           'MeshParticleArena', 'CheckpointSprint')
+           'MeshParticleArena', 'CheckpointSprint', 'FirstPersonGallery')
 TOOLS = {'components/KairoEditor': ('KairoEditorApp', 'KairoProjectCompiler'),
          'Runtime/KairoPlayer': ('KairoPlayer', 'KairoWorld2DTool', 'KairoWorld2DInputTool',
                                  'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab'),
@@ -270,6 +270,18 @@ print(json.dumps({'schema':1,'project':'checkpoint-sprint',
         require(racing_evidence['project_owned_executable_validated'] and
                 (lab_renderer=='none' or racing_evidence['native_movement_and_capture']),
                 'Missing first-party racing evidence')
+        fps_evidence={'schema':1,'project':'first-person-gallery','renderer':lab_renderer,
+                      'native_aim_defeat_and_capture':False}
+        if lab_renderer!='none':
+            player=installed/'build/game-clang/Runtime/KairoPlayer'/('KairoPlayer'+suffix)
+            gallery=projects/'Studio fps/Project.kproject'
+            result=subprocess.run([str(player),str(gallery),'--renderer',lab_renderer,'--aim-smoke'],
+                                  cwd=gallery.parent,env=env,capture_output=True,text=True,
+                                  errors='replace',timeout=180)
+            print(result.stdout,result.stderr,flush=True)
+            require(result.returncode==0 and 'Native first-person aim and target defeat passed.' in result.stdout
+                    and 'Native viewport smoke passed' in result.stdout,'First-person native aim qualification failed')
+            fps_evidence['native_aim_defeat_and_capture']=True
         creator_evidence = None
         if notices is not None:
             # Test the same installed Workbench export path used by creators.
@@ -357,6 +369,7 @@ unpack(archive, projects / 'Exported game')
                    'complete_creator_workflow': creator_evidence,
                    'specialized_project_validation': lab_evidence,
                    'racing_project_validation': racing_evidence,
+                   'first_person_project_validation': fps_evidence,
                    'editor_and_player_graphical_smoke': graphical,
                    'native_import_inventory_sha256': hashlib.sha256(import_bytes).hexdigest(),
                    'native_target': imports['target'], 'native_tools_inspected': len(imports['tools']),
