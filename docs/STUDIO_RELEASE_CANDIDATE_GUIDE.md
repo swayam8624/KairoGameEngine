@@ -1,6 +1,6 @@
 # Kairo Studio — release candidate guide
 
-This is a developer-host desktop candidate, not a signed consumer installer. It contains the project Hub, native Editor and Player, project authoring tools, and eight editable project starters including the complete Signal Vault game. The qualified build artifacts are attached to GitHub Actions runs; do not mix files from different commits or platforms.
+This is a developer-host desktop candidate, not a signed consumer installer. It contains the project Hub, native Editor and Player, project authoring tools, and 24 ordinary editable project starters, five strategy/story/defense starters, Checkpoint Sprint racing, two survival worlds and one local co-op game (33 in total), plus experimental private LAN mode. The qualified build artifacts are attached to GitHub Actions runs; do not mix files from different commits or platforms.
 
 ## Obtain and verify the candidate
 
@@ -35,7 +35,7 @@ For engineering evidence and known failures see [STUDIO_FINAL_QUALIFICATION.md](
 
 ## Survival worlds
 
-Choose **Survival worlds** in the Hub. Surface Survival and Cave Survival use the
+Choose **Specialized games → Survival worlds** in the Hub. Surface Survival and Cave Survival use the
 native streamed voxel hosts, not the general scene editor. Choose a name and an
 unsigned 64-bit generation seed (surface weather is optional), and create a
 fresh directory. The Workbench initializes a native save and immediately reads it
@@ -57,7 +57,7 @@ guaranteed crash durability or non-cooperating writer exclusion.
 
 ## Local multiplayer
 
-Open **Local multiplayer** in the Hub and choose Play local match.
+Open **Specialized games → Local multiplayer** in the Hub and choose Play local match.
 The Workbench starts one native authoritative TCP server and two native
 graphical clients on this computer. The clients have independent windows.
 Use arrow keys to submit one cardinal move per player per turn, or Space to
@@ -74,7 +74,7 @@ on each. Headless regression separately checks the exact same TCP session
 without claiming a renderer test.
 
 This is a fixed playable local co-op starter, not a general multiplayer
-scene-authoring format. It uses loopback TCP only. There is no LAN or public
+scene-authoring format. It uses loopback TCP only. This mode has no LAN or public
 Internet hosting, remote matchmaking, encryption, replication of arbitrary
 3D scenes, or standalone multiplayer export. The local bearer credentials
 are admission controls, not a substitute for those capabilities.
@@ -82,7 +82,7 @@ are admission controls, not a substitute for those capabilities.
 
 ## Trusted private LAN co-op (experimental)
 
-Open **Trusted LAN** in the Hub. The host enters the IPv4 address actually
+Open **Specialized games → Trusted LAN** in the Hub. The host enters the IPv4 address actually
 assigned to their private network interface and chooses a port. Prepare and
 privately share the one-use invitation with the other player, who pastes it
 into their own Workbench. Start host, then have the second player select Join
@@ -100,3 +100,46 @@ Do not expose this port to the public Internet. The same-host private-interface
 regression checks real TCP synchronization, not physical two-device or
 cross-network deployment. General scene replication and standalone
 multiplayer export remain outside this starter.
+
+
+## Local desktop acceptance and Codex handoff
+
+Use the exact verified archive for the intended OS and architecture. Never use a
+Windows package on macOS, mix revision contents, or treat a queued build as a
+qualified release. For a PR artifact, compare the tested source tree with the
+merged tree; if it differs, rebuild and requalify. Preserve existing local edits
+and user projects. Prefer authenticated GitHub CLI artifact download over
+rebuilding; if a matching artifact is unavailable, build using the checkout's
+native workflow and presets. Install missing native dependencies using the
+repository workflow rather than guessing library versions.
+
+From the matching source checkout, with the same Tk-enabled Python as the Hub:
+
+```sh
+python scripts/qualify_full_catalog.py --studio /path/to/extracted/Studio \\
+  --output /path/to/new/acceptance-directory --renderer metal --export
+```
+
+Choose vulkan on Linux or Windows. The runner uses installed tools and scripts,
+creates fresh copies of all 33 starters, runs real native smoke gates, and
+optionally packages, verifies, relocates and tests every ordinary starter.
+It also runs the real Tk layout suite and same-host private IPv4 regression.
+The report includes failures rather than counting absent markers as passes.
+Save the results.json, per-case logs and release archives. No existing save or
+release is replaced. Run only against a trusted, verified candidate.
+
+Interactive acceptance is a separate requirement. Start the Hub from its
+launcher, create/open projects, exercise template filtering, compact-window
+scrolling, keyboard navigation, settings, recents and each specialist workbench.
+In the native editor test scene selection, camera navigation, transforms, asset
+import, script/logic editing, save/reopen, undo/redo where implemented, Play and
+Stop. Actually play each starter; verify controls, camera, collision, combat,
+objectives, pause/restart, sound and save/resume as applicable. Play Signal Vault
+through all three levels, drive Checkpoint Sprint, finish each lab scenario,
+modify and resume both survival worlds, and finish a real two-client co-op
+match. Capture screenshots and note usability defects, not merely launch success.
+Test physical LAN with two trusted devices if available; record it as untested
+otherwise. Fix defects and rerun the impacted gates. Do not expose plaintext
+LAN to the Internet. Specialized standalone exports and general encrypted
+Internet multiplayer remain separate implementation work. A native automated
+smoke pass does not certify interactive quality or release signing.
