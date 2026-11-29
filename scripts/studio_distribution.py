@@ -351,6 +351,20 @@ print(json.dumps({'schema':1,'worlds_validated':sorted(TEMPLATES),'native_surviv
                     'Both graphical clients reached the same authoritative victory and changed actual native captures' in result.stdout,
                     'Local multiplayer native qualification failed')
             coop_evidence['native_two_client_victory_and_capture']=True
+        # Execute source test orchestration with the relocated Studio modules
+        # and binaries only. The test uses an actually assigned private IPv4
+        # interface, not a loopback alias, and checks every server turn.
+        lan_result=subprocess.run([sys.executable,'-B',str(source/'scripts/tests/test_lan_workbench.py'),
+                                  str(installed/'build/game-clang'),'-v'],
+                                 cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=100)
+        print(lan_result.stdout,lan_result.stderr,flush=True)
+        require(lan_result.returncode==0 and
+                'Actual private IPv4 TCP session: both ticket-bound clients verified all six authoritative turns.' in lan_result.stdout,
+                'Installed private LAN qualification failed')
+        lan_evidence={'schema':1,'transport':'private-ipv4-tcp',
+                      'same_host_private_interface':True,'authoritative_turns_verified':6,
+                      'ticket_bound_clients':2,'invalid_endpoints_and_missing_ticket_rejected':True,
+                      'physical_two_device_qualified':False,'encrypted_transport':False}
         creator_evidence = None
         if notices is not None:
             # Test the same installed Workbench export path used by creators.
@@ -442,6 +456,7 @@ unpack(archive, projects / 'Exported game')
                    'third_person_project_validation': orbit_evidence,
                    'survival_project_validation': survival_evidence,
                    'local_multiplayer_validation': coop_evidence,
+                   'private_lan_validation': lan_evidence,
                    'editor_and_player_graphical_smoke': graphical,
                    'native_import_inventory_sha256': hashlib.sha256(import_bytes).hexdigest(),
                    'native_target': imports['target'], 'native_tools_inspected': len(imports['tools']),
