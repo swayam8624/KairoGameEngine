@@ -21,7 +21,7 @@ class HubLayoutTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.work = Path(self.temp.name)
+        self.work = Path(self.temp.name).resolve()
         self.window = tk.Tk()
         self.hub = RecordingHub(self.window, ROOT / 'build/game-clang', self.work / 'recent.json', ROOT)
         self.addCleanup(self.close)

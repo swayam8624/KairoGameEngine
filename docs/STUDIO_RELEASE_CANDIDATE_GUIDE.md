@@ -122,7 +122,7 @@ python scripts/qualify_full_catalog.py --studio /path/to/extracted/Studio \\
 
 Choose vulkan on Linux or Windows. The runner uses installed tools and scripts,
 creates fresh copies of all 33 starters, runs real native smoke gates, and
-optionally packages, verifies, relocates and tests every ordinary starter.
+optionally packages, verifies, relocates and tests all 33 starters.
 It also runs the real Tk layout suite and same-host private IPv4 regression.
 The report includes failures rather than counting absent markers as passes.
 Save the results.json, per-case logs and release archives. No existing save or
@@ -139,6 +139,13 @@ through all three levels, drive Checkpoint Sprint, finish each lab scenario,
 modify and resume both survival worlds, and finish a real two-client co-op
 match. Capture screenshots and note usability defects, not merely launch success.
 Test physical LAN with two trusted devices if available; record it as untested
-otherwise. Fix defects and rerun the impacted gates. Keep LAN matches on trusted private networks. Specialized standalone exports and general encrypted
-Internet multiplayer remain separate implementation work. A native automated
+otherwise. Fix defects and rerun the impacted gates. Keep LAN matches on trusted
+private networks.
+
+The Linux, macOS and Windows specialized ZIPs contain the native lab, racing,
+survival or local co-op host and any project data. Use Python 3.11 or later to
+run `python3 -B run.py` after extraction on a matching host. Native graphics
+libraries and drivers remain host prerequisites. Survival creates a separate
+writable save and keeps the original checkpoint intact. Internet hosting
+requires a separate deployment and trust model. A native automated
 smoke pass does not certify interactive quality or release signing.

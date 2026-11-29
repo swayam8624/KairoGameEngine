@@ -20,7 +20,7 @@ def main():
     parser.add_argument('--studio',required=True,type=Path)
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--renderer',choices=('metal','vulkan'),default='metal' if sys.platform=='darwin' else 'vulkan')
-    parser.add_argument('--export',action='store_true',help='Package, verify, unpack and smoke each ordinary starter')
+    parser.add_argument('--export',action='store_true',help='Package, verify, unpack and smoke all 33 starters')
     args=parser.parse_args()
     studio=args.studio.resolve(strict=True)
     build=studio/'build/game-clang'
@@ -36,6 +36,7 @@ def main():
     import kairo_survival_workbench as survival
     import kairo_multiplayer_workbench as coop
     import kairo_release as release
+    from kairo_specialized_export import export as export_specialized
 
     output=args.output.absolute()
     if output.resolve().is_relative_to(studio):
@@ -52,10 +53,10 @@ def main():
     def save_report():
         # Write incrementally, so completed evidence survives interruption.
         data={'schema':1,'studio':str(studio),'renderer':args.renderer,
-              'ordinary_exports_requested':args.export,'results':results,
+              'exports_requested':args.export,'results':results,
               'interactive_playtesting':'not assessed by automated harness',
               'physical_two_device_lan':'not assessed by automated harness',
-              'specialized_standalone_export':'not implemented by this harness'}
+              'specialized_standalone_exports_requested':args.export}
         tmp=report.with_suffix('.tmp')
         tmp.write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8')
         tmp.replace(report)
@@ -109,19 +110,31 @@ def main():
             smoke(runtime,exported,key,logs/f'{key}-export-smoke.log')
         return str(project)
 
+    def specialized_zip(kind,key,project,markers):
+        if not args.export:
+            return str(project) if project is not None else 'Native match passed'
+        archive=releases/f'{key}.zip'
+        installed=releases/key
+        sha=export_specialized(studio,kind,key,project,archive,installed)
+        run([sys.executable,'-B',installed/'run.py','--renderer',args.renderer,'--smoke',
+             '--save-root',output/'exported-saves'],installed,logs/f'{key}-export-smoke.log',
+            timeout=240,required=markers)
+        return {'project':str(project) if project is not None else None,'archive':str(archive),'sha256':sha}
+
     def specialized(key):
         host=lab.binary(build)
         project=lab.create(key,projects,'Acceptance '+key,host)
         run(lab.command(host,project,args.renderer,'smoke'),project.parent,
             logs/f'{key}-smoke.log',required=('Native game lab objective and image-change gate passed',))
-        return str(project)
+        return specialized_zip('lab',key,project,('Native game lab objective and image-change gate passed',))
 
     def racing():
         project=race.create(projects,'Acceptance racing',race.binary(build),studio)
         host=project.parent/'Build/Development'/race.EXE
         run(race.command(host,project,'smoke',args.renderer),project.parent,logs/'racing-smoke.log',
             required=('Native racing fixed-step movement passed.','KAIRO Racing native smoke passed'))
-        return str(project)
+        return specialized_zip('racing','racing',project,
+            ('Native racing fixed-step movement passed.','KAIRO Racing native smoke passed'))
 
     def world(kind):
         project=survival.create(projects,'Acceptance '+kind,kind,42,kind=='surface',build)
@@ -133,13 +146,14 @@ def main():
                 stream.write(action+'\n'+result+'\n')
         if hashlib.sha256(save.read_bytes()).hexdigest()!=baseline:
             raise RuntimeError('Native save changed during non-mutating qualification')
-        return str(project)
+        markers=('Survival mining, inventory save roundtrip and material-consuming placement passed',) if kind=='surface' else ('HUD and inventory roundtrip',)
+        return specialized_zip(kind,kind,project,markers)
 
     def multiplayer():
         message=coop.run(build,args.renderer,True)
         if message!=coop.SUCCESS:raise RuntimeError(message)
         (logs/'local-coop.log').write_text(message+'\n',encoding='utf-8')
-        return message
+        return specialized_zip('coop','local-coop',None,(message,))
 
     def lan():
         run([sys.executable,source/'tests/test_lan_workbench.py',build,'-v'],

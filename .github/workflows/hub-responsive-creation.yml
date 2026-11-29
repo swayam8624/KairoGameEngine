@@ -5,6 +5,10 @@ on:
     paths:
       - 'scripts/kairo_hub.py'
       - 'scripts/qualify_complete_creator_workflow.py'
+      - 'scripts/qualify_full_catalog.py'
+      - 'scripts/kairo_specialized_export.py'
+      - 'scripts/kairo_specialized_launch.py'
+      - 'scripts/tests/test_kairo_specialized_export.py'
       - 'scripts/tests/test_complete_creator_gate.py'
       - 'scripts/kairo_game_installer.py'
       - 'scripts/local_runtime_discovery.py'
@@ -66,7 +70,7 @@ jobs:
       - name: Install graphical test prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core
+          sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core openssl
       - name: Exercise real Tk layout and project creation
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 xvfb-run -a /usr/bin/python3 -B scripts/tests/test_hub_layout.py -v
       - name: Exercise real Hub to Workbench process handoff
@@ -79,6 +83,9 @@ jobs:
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 xvfb-run -a /usr/bin/python3 -B scripts/tests/test_game_installer_tk.py -v
       - name: Exercise fail-closed complete creator evidence gate
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_complete_creator_gate.py -v
+
+      - name: Verify standalone specialized export integrity and save isolation
+        run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_kairo_specialized_export.py -v
 
       - name: Create all 22 catalog projects and replay new worlds using C++23
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_expanded_catalog.py -v
