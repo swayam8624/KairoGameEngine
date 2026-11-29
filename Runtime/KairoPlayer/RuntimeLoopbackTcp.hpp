@@ -3,6 +3,8 @@
 #include <cerrno>
 #include <chrono>
 #include <string>
+#include <string_view>
+#include <charconv>
 #include <utility>
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -14,6 +16,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <poll.h>
+#include <fcntl.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -22,8 +25,8 @@
 namespace kairo::player::detail
 {
     // Socket ownership is process-local and move-only. This adapter binds
-    // exclusively to IPv4 loopback: it is a teaching/acceptance transport,
-    // not an internet-facing authenticated multiplayer service.
+    // to IPv4 loopback by default. Explicit private IPv4 endpoints are
+    // supported for trusted LAN labs; no wildcard/public bind or TLS.
 #ifdef _WIN32
     using NativeNetworkSocket=SOCKET;
     inline constexpr NativeNetworkSocket InvalidNetworkSocket=INVALID_SOCKET;
@@ -117,8 +120,42 @@ namespace kairo::player::detail
             if(!port)throw std::invalid_argument("Invalid loopback port.");
             LoopbackTcp s(::socket(AF_INET,SOCK_STREAM,IPPROTO_TCP));
             const auto a=Address(port);
+            // Bound connection establishment even when the peer is
+            // offline or a firewall silently drops SYN packets.
+#ifdef _WIN32
+            u_long nonblocking=1;
+            if(ioctlsocket(s.m_Socket,FIONBIO,&nonblocking)!=0)throw NetworkSocketFailure("Nonblocking connect setup",NetworkSocketError());
+#else
+            const int previous=fcntl(s.m_Socket,F_GETFL,0);
+            if(previous<0||fcntl(s.m_Socket,F_SETFL,previous|O_NONBLOCK)<0)
+                throw NetworkSocketFailure("Nonblocking connect setup",NetworkSocketError());
+#endif
             if(::connect(s.m_Socket,reinterpret_cast<const sockaddr*>(&a),sizeof(a))!=0)
-                throw std::runtime_error("Loopback connect failed.");
+            {
+                const int error=NetworkSocketError();
+#ifdef _WIN32
+                if(error!=WSAEWOULDBLOCK&&error!=WSAEINPROGRESS)throw NetworkSocketFailure("TCP connect",error);
+                fd_set writable,failed;FD_ZERO(&writable);FD_ZERO(&failed);
+                FD_SET(s.m_Socket,&writable);FD_SET(s.m_Socket,&failed);
+                timeval wait{5,0};
+                const int ready=::select(0,nullptr,&writable,&failed,&wait);
+#else
+                if(error!=EINPROGRESS&&error!=EINTR)throw NetworkSocketFailure("TCP connect",error);
+                pollfd descriptor{s.m_Socket,POLLOUT,0};
+                const int ready=::poll(&descriptor,1,5000);
+#endif
+                if(ready!=1)throw std::runtime_error("TCP connect timeout/failure.");
+                int result=0;NativeAddressLength length=sizeof(result);
+                if(::getsockopt(s.m_Socket,SOL_SOCKET,SO_ERROR,reinterpret_cast<char*>(&result),&length)!=0)
+                    throw NetworkSocketFailure("TCP connect status",NetworkSocketError());
+                if(result)throw NetworkSocketFailure("TCP connect",result);
+            }
+#ifdef _WIN32
+            nonblocking=0;
+            if(ioctlsocket(s.m_Socket,FIONBIO,&nonblocking)!=0)throw NetworkSocketFailure("Restore blocking socket",NetworkSocketError());
+#else
+            if(fcntl(s.m_Socket,F_SETFL,previous)<0)throw NetworkSocketFailure("Restore blocking socket",NetworkSocketError());
+#endif
             s.Configure();return s;
         }
         // TCP is a byte stream, not a message transport. Each partial call

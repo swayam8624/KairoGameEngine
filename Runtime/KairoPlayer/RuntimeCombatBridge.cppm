@@ -30,6 +30,7 @@ export namespace kairo::player
         std::vector<std::uint32_t> m_Defeated;
         std::uint64_t m_LaunchSerial=0;
         kairo::foundation::math::Vec3f m_Aim{0,0,-1};
+        float m_AimHeight=0;
     public:
         RuntimeCombatBridge(RuntimeProject& project,RuntimePhysicsBridge& physics,
             std::optional<kairo::engine::Entity> primary)
@@ -60,6 +61,7 @@ export namespace kairo::player
             }
         }
         [[nodiscard]] bool Enabled() const noexcept{return m_Combat.has_value();}
+        [[nodiscard]] std::size_t TargetCount() const noexcept{return m_Combat?m_Combat->Targets().size():0;}
         [[nodiscard]] bool HasTarget(std::uint32_t id) const noexcept
         {return m_Combat&&std::any_of(m_Combat->Targets().begin(),m_Combat->Targets().end(),[&](const auto& t){return t.ID==id;});}
         [[nodiscard]] const std::vector<std::uint32_t>& DefeatedTargets() const noexcept{return m_Defeated;}
@@ -68,7 +70,21 @@ export namespace kairo::player
             if(!m_Combat)return;
             if(!std::isfinite(planar.x)||!std::isfinite(planar.z))
                 throw std::invalid_argument("Invalid attack direction.");
+            m_AimHeight=0;
             if(std::hypot(planar.x,planar.z)>1e-4f)m_Aim={planar.x,0,planar.z};
+            m_Combat->CapturePress(pressed);
+        }
+        // An authored first-person camera may aim independently of movement.
+        // Eye height stays local to the player's live body; never accept a
+        // remote world-space origin supplied by an external input.
+        void CaptureAim(bool pressed,const kairo::foundation::math::Vec3f& aim,float eyeHeight)
+        {
+            if(!m_Combat)return;
+            const float length=std::hypot(aim.x,aim.y,aim.z);
+            if(!std::isfinite(length)||length<1e-4f||!std::isfinite(eyeHeight)||eyeHeight<0||eyeHeight>1.5f)
+                throw std::invalid_argument("Invalid first-person aim.");
+            m_Aim={aim.x/length,aim.y/length,aim.z/length};
+            m_AimHeight=eyeHeight;
             m_Combat->CapturePress(pressed);
         }
         void ClearInput() noexcept{if(m_Combat)m_Combat->ClearInput();}
@@ -112,7 +128,7 @@ export namespace kairo::player
             m_Flights.Step(dt,ray,[&](std::uint32_t id){Publish(m_Combat->ApplyHit(id));});
             if(!m_Combat->BeginAttack())return;
             const auto origin=m_Physics.World().Bodies().at(*body).State.Position;
-            const detail::FlightVector p{origin.x,origin.y,origin.z},d{m_Aim.x,0,m_Aim.z};
+            const detail::FlightVector p{origin.x,origin.y+m_AimHeight,origin.z},d{m_Aim.x,m_Aim.y,m_Aim.z};
             if(m_Combat->ProjectileSpeed())
             {
                 if(m_Flights.Launch(p,d,m_Combat->Range(),m_Combat->ProjectileSpeed()))

@@ -21,7 +21,7 @@ class HubLayoutTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.work = Path(self.temp.name)
+        self.work = Path(self.temp.name).resolve()
         self.window = tk.Tk()
         self.hub = RecordingHub(self.window, ROOT / 'build/game-clang', self.work / 'recent.json', ROOT)
         self.addCleanup(self.close)
@@ -67,21 +67,42 @@ class HubLayoutTests(unittest.TestCase):
 
     def test_expanded_catalog_search(self):
         self.window.geometry('850x540')
-        self.hub.template_filter.set('projectile combat')
+        self.hub.template_filter.set('3d projectile combat')
         self.window.update()
         self.assertEqual(self.hub.template.get(), 'shooter')
-        self.assertEqual(self.hub.template_count.get(), '1 of 22 templates')
+        self.assertEqual(self.hub.template_count.get(), '1 of 24 templates')
         self.hub.template_filter.set('not a real template')
         self.window.update()
         self.assertEqual(self.hub.template.get(), '')
-        self.assertEqual(self.hub.template_count.get(), '0 of 22 templates')
+        self.assertEqual(self.hub.template_count.get(), '0 of 24 templates')
         self.hub.template_filter.set('precision jump')
         self.window.update()
         self.assertEqual(self.hub.template.get(), 'jumpcourse')
         self.hub.template_filter.set('')
         self.window.update()
-        self.assertEqual(self.hub.template_count.get(), '22 of 22 templates')
+        self.assertEqual(self.hub.template_count.get(), '24 of 24 templates')
         self.assertEqual(self.hub.template.get(), 'jumpcourse')
+        self.assertTrue(self.hub.create_button.winfo_viewable())
+
+    def test_specialized_page_remains_navigable(self):
+        self.hub.show('specialized')
+        canvas = self.hub.special_canvas
+        self.assertEqual(len(self.hub.special_buttons), 5)
+        for geometry in ('1280x900', '1024x760', '850x540'):
+            self.window.geometry(geometry)
+            self.window.update()
+            self.assertGreater(canvas.winfo_height(), 80)
+            for button in self.hub.special_buttons:
+                button.event_generate('<FocusIn>')
+                self.window.update()
+                self.assertTrue(button.winfo_viewable())
+                self.assertGreaterEqual(button.winfo_rooty(), canvas.winfo_rooty()-1)
+                self.assertLessEqual(button.winfo_rooty()+button.winfo_height(),
+                                     canvas.winfo_rooty()+canvas.winfo_height()+1)
+                self.assertLessEqual(button.winfo_rootx()+button.winfo_width(),
+                                     self.window.winfo_rootx()+self.window.winfo_width())
+        self.hub.show('new')
+        self.window.update()
         self.assertTrue(self.hub.create_button.winfo_viewable())
 
     def test_create_button_preserves_real_project_and_recents(self):
