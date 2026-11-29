@@ -118,10 +118,22 @@ namespace kairo::player::detail
         }
         return authority.State();
     }
+    // LAN admission must be explicit and protected before any connection is opened.
+    inline std::string_view CoopPeerAddress(std::string_view address)
+    {
+        const auto ip=PrivateNetworkIPv4(address);
+        if(ip!=0x7f000001u)
+        {
+            const auto* ticket=std::getenv("KAIRO_COOP_TICKET");
+            if(!ticket)throw std::invalid_argument("Private LAN co-op requires a seat ticket.");
+            (void)ParseCoopTicket(ticket);
+        }
+        return address;
+    }
     class CoopClient
     {
     public:
-        explicit CoopClient(std::uint16_t port):m_Peer(LoopbackTcp::Connect(port))
+        explicit CoopClient(std::uint16_t port,std::string_view address="127.0.0.1"):m_Peer(LoopbackTcp::Connect(port,CoopPeerAddress(address)))
         {
             if(const auto* ticket=std::getenv("KAIRO_COOP_TICKET"))
                 SendCoopTicket(m_Peer,ParseCoopTicket(ticket));
