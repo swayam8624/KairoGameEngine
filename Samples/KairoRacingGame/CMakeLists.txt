@@ -50,3 +50,14 @@ elseif(BUILD_TESTING)
         "KairoRacing runtime tests disabled until third-party GLBs are prepared. "
         "Run: bash Samples/KairoRacingGame/tools/prepare_assets.sh")
 endif()
+
+# The first-party course has no dependency on converted upstream models.
+if(BUILD_TESTING)
+    add_executable(KairoRaceProgressTests RaceProgressTests.cpp)
+    target_compile_features(KairoRaceProgressTests PRIVATE cxx_std_23)
+    add_test(NAME KairoRacingFirstParty.Progress COMMAND KairoRaceProgressTests)
+    set(_sprint "${CMAKE_CURRENT_SOURCE_DIR}/../CheckpointSprint/Project.kproject")
+    add_test(NAME KairoRacingFirstParty.Validation COMMAND $<TARGET_FILE:KairoRacingGame> "${_sprint}" --validate)
+    add_test(NAME KairoRacingFirstParty.DriveSmoke COMMAND $<TARGET_FILE:KairoRacingGame> "${_sprint}" --drive-smoke)
+    set_tests_properties(KairoRacingFirstParty.Validation KairoRacingFirstParty.DriveSmoke PROPERTIES TIMEOUT 120)
+endif()

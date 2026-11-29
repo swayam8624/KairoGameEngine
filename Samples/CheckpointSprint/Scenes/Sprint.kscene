@@ -1,0 +1,391 @@
+kairo-scene 4
+entity 1 "Sprint Track"
+enabled true
+layer 0
+tag "track"
+tag "ground"
+transform 0 -0.52 -12 0 0 0 1 30 1 72
+mesh-renderer 20000000-0000-4000-8000-000000000010 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+collider box 1 0.5 1 0.95 0.02 2 4294967295 false
+end
+
+entity 2 "Sprint Car"
+enabled true
+layer 0
+tag "player"
+transform 0 0.75 26 0 0 0 1 1 1 1
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+rigid-body dynamic 1 1 0.8 2.5
+collider box 1 0.55 2.35 0.8 0.05 1 4294967295 false
+end
+
+entity 3 "Car Body"
+parent 2
+enabled true
+layer 0
+transform 0 0 0 0 0 0 1 1.8 0.65 3.6
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 4 "Cockpit"
+parent 2
+enabled true
+layer 0
+transform 0 0.65 0.4 0 0 0 1 1.2 0.6 1.3
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 5 "Wheel -0.9 -1.35"
+parent 2
+enabled true
+layer 0
+transform -0.9 -0.3 -1.35 0 0 0 1 0.42 0.65 0.7
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 6 "Wheel -0.9 1.35"
+parent 2
+enabled true
+layer 0
+transform -0.9 -0.3 1.35 0 0 0 1 0.42 0.65 0.7
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 7 "Wheel 0.9 -1.35"
+parent 2
+enabled true
+layer 0
+transform 0.9 -0.3 -1.35 0 0 0 1 0.42 0.65 0.7
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 8 "Wheel 0.9 1.35"
+parent 2
+enabled true
+layer 0
+transform 0.9 -0.3 1.35 0 0 0 1 0.42 0.65 0.7
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 9 "Race Camera"
+enabled true
+layer 0
+tag "race-camera"
+transform 0 12 44 0 0 0 1 1 1 1
+camera perspective 1.04719755 12 0.1 500 0 true environment 0.48 0.70 0.92 1 18446744073709551615
+end
+
+entity 10 "Sun"
+enabled true
+layer 0
+transform 0 80 100 -0.25881905 0 0 0.96592583 1 1 1
+light directional 1 0.95 0.82 90000 lux 300 0.34906585 0.52359878 1 1 soft 0.001 0.01 18446744073709551615
+end
+
+entity 11 "Environment"
+enabled true
+layer 0
+transform 0 0 0 0 0 0 1 1 1 1
+environment true 10 0.48 0.70 0.92 none 0.35 1 linear 0.78 0.84 0.90 0.002 120 500 0 aces global
+end
+
+entity 12 "Roadside barrier -12"
+enabled true
+layer 0
+transform -12 0.8 -12 0 0 0 1 1 1 1
+collider box 0.5 1 55 0.8 0.05 2 4294967295 false
+end
+
+entity 13 "Roadside barrier 12"
+enabled true
+layer 0
+transform 12 0.8 -12 0 0 0 1 1 1 1
+collider box 0.5 1 55 0.8 0.05 2 4294967295 false
+end
+
+entity 14 "Boundary marker -12 32"
+enabled true
+layer 0
+transform -12 0.5 32 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 15 "Boundary marker -12 24"
+enabled true
+layer 0
+transform -12 0.5 24 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 16 "Boundary marker -12 16"
+enabled true
+layer 0
+transform -12 0.5 16 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 17 "Boundary marker -12 8"
+enabled true
+layer 0
+transform -12 0.5 8 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 18 "Boundary marker -12 0"
+enabled true
+layer 0
+transform -12 0.5 0 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 19 "Boundary marker -12 -8"
+enabled true
+layer 0
+transform -12 0.5 -8 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 20 "Boundary marker -12 -16"
+enabled true
+layer 0
+transform -12 0.5 -16 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 21 "Boundary marker -12 -24"
+enabled true
+layer 0
+transform -12 0.5 -24 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 22 "Boundary marker -12 -32"
+enabled true
+layer 0
+transform -12 0.5 -32 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 23 "Boundary marker -12 -40"
+enabled true
+layer 0
+transform -12 0.5 -40 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 24 "Boundary marker -12 -48"
+enabled true
+layer 0
+transform -12 0.5 -48 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 25 "Boundary marker -12 -56"
+enabled true
+layer 0
+transform -12 0.5 -56 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 26 "Boundary marker 12 32"
+enabled true
+layer 0
+transform 12 0.5 32 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 27 "Boundary marker 12 24"
+enabled true
+layer 0
+transform 12 0.5 24 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 28 "Boundary marker 12 16"
+enabled true
+layer 0
+transform 12 0.5 16 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 29 "Boundary marker 12 8"
+enabled true
+layer 0
+transform 12 0.5 8 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 30 "Boundary marker 12 0"
+enabled true
+layer 0
+transform 12 0.5 0 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 31 "Boundary marker 12 -8"
+enabled true
+layer 0
+transform 12 0.5 -8 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 32 "Boundary marker 12 -16"
+enabled true
+layer 0
+transform 12 0.5 -16 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 33 "Boundary marker 12 -24"
+enabled true
+layer 0
+transform 12 0.5 -24 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 34 "Boundary marker 12 -32"
+enabled true
+layer 0
+transform 12 0.5 -32 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 35 "Boundary marker 12 -40"
+enabled true
+layer 0
+transform 12 0.5 -40 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 36 "Boundary marker 12 -48"
+enabled true
+layer 0
+transform 12 0.5 -48 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 37 "Boundary marker 12 -56"
+enabled true
+layer 0
+transform 12 0.5 -56 0 0 0 1 0.8 1 1.5
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 38 "start sensor"
+enabled true
+layer 0
+tag "start"
+transform 0 1 17 0 0 0 1 1 1 1
+collider box 10 3 1 0.1 0 4 1 true
+end
+
+entity 39 "start column -10"
+enabled true
+layer 0
+transform -10 2 17 0 0 0 1 0.9 4 0.9
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 40 "start column 10"
+enabled true
+layer 0
+transform 10 2 17 0 0 0 1 0.9 4 0.9
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 41 "start overhead beam"
+enabled true
+layer 0
+transform 0 4 17 0 0 0 1 21 0.5 0.6
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 42 "checkpoint sensor"
+enabled true
+layer 0
+tag "checkpoint"
+transform 0 1 -18 0 0 0 1 1 1 1
+collider box 10 3 1 0.1 0 4 1 true
+end
+
+entity 43 "checkpoint column -10"
+enabled true
+layer 0
+transform -10 2 -18 0 0 0 1 0.9 4 0.9
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 44 "checkpoint column 10"
+enabled true
+layer 0
+transform 10 2 -18 0 0 0 1 0.9 4 0.9
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 45 "checkpoint overhead beam"
+enabled true
+layer 0
+transform 0 4 -18 0 0 0 1 21 0.5 0.6
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 46 "finish sensor"
+enabled true
+layer 0
+tag "finish"
+transform 0 1 -48 0 0 0 1 1 1 1
+collider box 10 3 1 0.1 0 4 1 true
+end
+
+entity 47 "finish column -10"
+enabled true
+layer 0
+transform -10 2 -48 0 0 0 1 0.9 4 0.9
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 48 "finish column 10"
+enabled true
+layer 0
+transform 10 2 -48 0 0 0 1 0.9 4 0.9
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 49 "finish overhead beam"
+enabled true
+layer 0
+transform 0 4 -48 0 0 0 1 21 0.5 0.6
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+end
+
+entity 50 "Chicane obstacle"
+enabled true
+layer 0
+transform -7 0.75 3 0 0 0 1 1 1 1
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+collider box 2 1 2 0.8 0.05 2 4294967295 false
+end
+
+entity 51 "Chicane obstacle"
+enabled true
+layer 0
+transform 7 0.75 -7 0 0 0 1 1 1 1
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+collider box 2 1 2 0.8 0.05 2 4294967295 false
+end
+
+entity 52 "Chicane obstacle"
+enabled true
+layer 0
+transform -7 0.75 -31 0 0 0 1 1 1 1
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+collider box 2 1 2 0.8 0.05 2 4294967295 false
+end
+
+entity 53 "Chicane obstacle"
+enabled true
+layer 0
+transform 7 0.75 -40 0 0 0 1 1 1 1
+mesh-renderer 20000000-0000-4000-8000-000000000012 true true true 18446744073709551615 1 20000000-0000-4000-8000-000000000011
+collider box 2 1 2 0.8 0.05 2 4294967295 false
+end

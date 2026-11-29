@@ -24,15 +24,16 @@ SCRIPTS = ('kairo_hub.py', 'kairo_hub_core.py', 'kairo_project_workflow.py',
            'create_kairo_project.py', 'kairo_world2d_editor.py', 'kairo_platformer_editor.py',
            'kairo_gameplay_editor.py', 'kairo_menu_designer.py', 'kairo_ui2d_designer.py',
            'kairo_audio2d_editor.py', 'kairo_vfx2d_editor.py', 'kairo_release.py', 'studio_game_export.py', 'install_local_windows_game.py',
-           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py')
+           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py')
 SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProject',
            'World2DProject', 'PhysicsWorld2DProject', 'SignalVault',
            'CombatArena', 'EnemyArena', 'NavigationArena', 'VisibleProjectileArena',
            'HealthArena', 'DoorArena', 'EventArena', 'TriggerArena', 'AuthoredMenu',
-           'MeshParticleArena')
+           'MeshParticleArena', 'CheckpointSprint')
 TOOLS = {'components/KairoEditor': ('KairoEditorApp', 'KairoProjectCompiler'),
          'Runtime/KairoPlayer': ('KairoPlayer', 'KairoWorld2DTool', 'KairoWorld2DInputTool',
-                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab')}
+                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab'),
+         'Samples/KairoRacingGame': ('KairoRacingGame',)}
 MAX_BYTES = 4 * 1024**3
 MAX_FILES = 20000
 INDEX = 'studio-inventory.json'
@@ -113,7 +114,7 @@ def stage(source, build, dest):
         else:
             (dest / 'launch-studio.sh').write_text('#!/bin/sh\nset -eu\nROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "${KAIRO_PYTHON:-python3}" -B "$ROOT/scripts/kairo_hub.py" "$@"\n', encoding='utf-8')
             (dest / 'launch-studio.sh').chmod(0o755)
-        (dest / 'README.txt').write_text('Kairo Studio developer-host distribution\nRequires Python 3.11+ with Tk and native graphics/runtime dependencies.\nOn macOS, install a matching Python/Tk pair (for example brew install python@3.13 python-tk@3.13), then set KAIRO_PYTHON to its full interpreter path before launching.\nRun launch-studio.cmd on Windows or ./launch-studio.sh on Unix; projects are stored outside this directory.\nNo compiler or build system is invoked by the launcher.\nWindows private game installation: scripts/install_local_windows_game.py --help describes explicitly supplied, hash-verified local GLFW and Vulkan DLLs. The public game ZIP is unchanged; this does not authorize redistribution.\nApple Silicon private game installation: scripts/install_local_macos_game.py --help describes explicit local dylib hashes and private native relocation. Not a notarized or redistributable package.\nPrivate installation audit: scripts/verify_private_game_install.py --help verifies the original ZIP and immutable installation against a trusted receipt SHA-256. Capture the receipt digest at installation time and store it separately. This is not a signature or dependency audit.\nPrivate game launcher: scripts/launch_private_game.py --help checks host architecture, runtime imports and renderer compatibility before explicitly launching a trusted game. The default action is check only; GPU and driver readiness require native execution.\nGame installer: open Game installer in the Studio Hub for graphical private installation, an external launch ticket and explicit Check/Validate/Smoke/Play actions. Use Inspect runtime with a flat directory, the vcpkg root or /opt/homebrew on Apple Silicon. Compare reported SHA-256 values against trusted pins; no libraries are downloaded or automatically trusted. Runtime source and original ZIP remain untouched.\nStrategy & story: create or open a .klab project in the specialized workbench. Requires Vulkan or Metal. Edit the map or dialogue text, Validate & Save, Native Smoke and Play. Not a general scene-editor or standalone export format.\nUnsigned, not clean-machine qualified.\n', encoding='utf-8')
+        (dest / 'README.txt').write_text('Kairo Studio developer-host distribution\nRequires Python 3.11+ with Tk and native graphics/runtime dependencies.\nOn macOS, install a matching Python/Tk pair (for example brew install python@3.13 python-tk@3.13), then set KAIRO_PYTHON to its full interpreter path before launching.\nRun launch-studio.cmd on Windows or ./launch-studio.sh on Unix; projects are stored outside this directory.\nNo compiler or build system is invoked by the launcher.\nWindows private game installation: scripts/install_local_windows_game.py --help describes explicitly supplied, hash-verified local GLFW and Vulkan DLLs. The public game ZIP is unchanged; this does not authorize redistribution.\nApple Silicon private game installation: scripts/install_local_macos_game.py --help describes explicit local dylib hashes and private native relocation. Not a notarized or redistributable package.\nPrivate installation audit: scripts/verify_private_game_install.py --help verifies the original ZIP and immutable installation against a trusted receipt SHA-256. Capture the receipt digest at installation time and store it separately. This is not a signature or dependency audit.\nPrivate game launcher: scripts/launch_private_game.py --help checks host architecture, runtime imports and renderer compatibility before explicitly launching a trusted game. The default action is check only; GPU and driver readiness require native execution.\nGame installer: open Game installer in the Studio Hub for graphical private installation, an external launch ticket and explicit Check/Validate/Smoke/Play actions. Use Inspect runtime with a flat directory, the vcpkg root or /opt/homebrew on Apple Silicon. Compare reported SHA-256 values against trusted pins; no libraries are downloaded or automatically trusted. Runtime source and original ZIP remain untouched.\nStrategy & story: create or open a .klab project in the specialized workbench. Requires Vulkan or Metal. Edit the map or dialogue text, Validate & Save, Native Smoke and Play. Not a general scene-editor or standalone export format.\nRacing: open Racing in the Hub to create an original Checkpoint Sprint scene, Edit, Smoke or Play using the native racing executable. No third-party track assets required.\nUnsigned, not clean-machine qualified.\n', encoding='utf-8')
         files = inventory(dest)
         (dest / INDEX).write_text(json.dumps(files, sort_keys=True, indent=2) + '\n', encoding='utf-8')
         return files
@@ -246,6 +247,29 @@ print(json.dumps({'schema':1,'projects_validated':sorted(TEMPLATES),
         require(len(lab_evidence['projects_validated']) == 4 and
                 (lab_renderer == 'none' or lab_evidence['native_graphical_replays']),
                 'Missing specialized project evidence')
+        racing_code = '''from pathlib import Path
+import json, sys
+from kairo_racing_workbench import binary, create, run, EXE
+root, projects = map(Path, sys.argv[1:3])
+renderer = sys.argv[3]
+host = binary(root / 'build/game-clang')
+project = create(projects, 'Studio Checkpoint Sprint', host, root)
+local = project.parent / 'Build/Development' / EXE
+run(local, project, 'validate')
+if renderer != 'none':
+    print(run(local, project, 'smoke', renderer), flush=True)
+print(json.dumps({'schema':1,'project':'checkpoint-sprint',
+                  'project_owned_executable_validated':True,
+                  'native_movement_and_capture':renderer!='none','renderer':renderer}))
+'''
+        result = subprocess.run([sys.executable,'-B','-c',racing_code,str(installed),str(projects),lab_renderer],
+                                cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=300)
+        print(result.stdout,result.stderr,flush=True)
+        require(result.returncode == 0, 'First-party racing qualification failed')
+        racing_evidence=json.loads(result.stdout.strip().splitlines()[-1])
+        require(racing_evidence['project_owned_executable_validated'] and
+                (lab_renderer=='none' or racing_evidence['native_movement_and_capture']),
+                'Missing first-party racing evidence')
         creator_evidence = None
         if notices is not None:
             # Test the same installed Workbench export path used by creators.
@@ -332,6 +356,7 @@ unpack(archive, projects / 'Exported game')
                    'installed_creator_export_validated': notices is not None,
                    'complete_creator_workflow': creator_evidence,
                    'specialized_project_validation': lab_evidence,
+                   'racing_project_validation': racing_evidence,
                    'editor_and_player_graphical_smoke': graphical,
                    'native_import_inventory_sha256': hashlib.sha256(import_bytes).hexdigest(),
                    'native_target': imports['target'], 'native_tools_inspected': len(imports['tools']),
