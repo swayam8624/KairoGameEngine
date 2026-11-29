@@ -66,17 +66,13 @@ class Hub(ttk.Frame):
         ttk.Button(nav, text="New project", command=lambda: self.show("new")).pack(fill="x", pady=3)
         ttk.Button(nav, text="Settings", command=lambda: self.show("settings")).pack(fill="x", pady=3)
         ttk.Button(nav, text="Game installer…", command=self.open_game_installer).pack(fill="x", pady=3)
-        ttk.Button(nav, text="Strategy / story / defense…", command=self.open_lab_workbench).pack(fill="x", pady=3)
-        ttk.Button(nav, text="Racing…", command=self.open_racing_workbench).pack(fill="x", pady=3)
-        ttk.Button(nav, text="Survival worlds…", command=self.open_survival_workbench).pack(fill="x", pady=3)
-        ttk.Button(nav, text="Local multiplayer…", command=self.open_multiplayer_workbench).pack(fill="x", pady=3)
-        ttk.Button(nav, text="Trusted LAN…", command=self.open_lan_workbench).pack(fill="x", pady=3)
+        ttk.Button(nav, text="Specialized games", command=lambda: self.show("specialized")).pack(fill="x", pady=3)
         self.content = ttk.Frame(self, style="Hub.TFrame")
         self.content.grid(row=1, column=1, sticky="nsew")
         self.content.columnconfigure(0, weight=1)
         self.content.rowconfigure(0, weight=1)
         self.pages = {}
-        for key in ("recent", "new", "settings"):
+        for key in ("recent", "new", "settings", "specialized"):
             page = ttk.Frame(self.content, style="Hub.TFrame")
             page.grid(row=0, column=0, sticky="nsew")
             page.columnconfigure(0, weight=1)
@@ -84,6 +80,7 @@ class Hub(ttk.Frame):
         self.draw_recent()
         self.draw_new()
         self.draw_settings()
+        self.draw_specialized()
         ttk.Separator(self).grid(row=2, column=0, columnspan=2, sticky="ew", pady=(16, 8))
         ttk.Label(self, textvariable=self.status, style="Muted.TLabel", wraplength=850).grid(row=3, column=0, columnspan=2, sticky="w")
         self.refresh()
@@ -92,6 +89,64 @@ class Hub(ttk.Frame):
 
     def show(self, page):
         self.pages[page].tkraise()
+
+    def draw_specialized(self):
+        # Keep navigation compact: six specialist modes live on a responsive
+        # page, not in a sidebar that grows past the bottom of small windows.
+        page = self.pages["specialized"]
+        ttk.Label(page, text="Specialized games", style="Heading.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(page, text="Choose a native game workbench.", style="Muted.TLabel").grid(row=1, column=0, sticky="w", pady=(3, 12))
+        area = ttk.Frame(page, style="Hub.TFrame")
+        area.grid(row=2, column=0, sticky="nsew")
+        page.rowconfigure(2, weight=1)
+        area.columnconfigure(0, weight=1)
+        area.rowconfigure(0, weight=1)
+        self.special_canvas = canvas = tk.Canvas(area, background=BG, highlightthickness=0, height=1, width=1)
+        canvas.grid(row=0, column=0, sticky="nsew")
+        scroll = ttk.Scrollbar(area, orient="vertical", command=canvas.yview)
+        scroll.grid(row=0, column=1, sticky="ns")
+        canvas.configure(yscrollcommand=scroll.set)
+        cards = ttk.Frame(canvas, style="Hub.TFrame")
+        cards.columnconfigure(0, weight=1)
+        window = canvas.create_window((0, 0), window=cards, anchor="nw")
+        cards.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(window, width=e.width))
+        self.special_buttons = []
+        for row, (label, description, action) in enumerate((
+            ("Strategy / story / defense", "Five editable strategy, narrative and tower-defense projects.", self.open_lab_workbench),
+            ("Racing", "Create and edit Checkpoint Sprint, a native 3D time trial.", self.open_racing_workbench),
+            ("Survival worlds", "Generate or resume persistent surface and cave worlds.", self.open_survival_workbench),
+            ("Local multiplayer", "Two native game windows on this computer.", self.open_multiplayer_workbench),
+            ("Trusted LAN", "Host or join experimental private-network co-op.", self.open_lan_workbench),
+        )):
+            card = ttk.Frame(cards, style="Hub.TFrame", padding=(0, 4))
+            card.grid(row=row, column=0, sticky="ew")
+            card.columnconfigure(0, weight=1)
+            button = ttk.Button(card, text=label, command=action)
+            button.grid(row=0, column=0, sticky="ew")
+            caption = ttk.Label(card, text=description, style="Muted.TLabel", wraplength=350)
+            caption.grid(row=1, column=0, sticky="w", padx=5, pady=(3, 5))
+            self.special_buttons.append(button)
+            def reveal(_event, widget=button):
+                height, viewport = cards.winfo_height(), canvas.winfo_height()
+                if height <= viewport:
+                    return
+                top = widget.winfo_rooty() - cards.winfo_rooty()
+                offset = canvas.canvasy(0)
+                if top < offset:
+                    canvas.yview_moveto(max(0, top-4)/height)
+                elif top+widget.winfo_height() > offset+viewport:
+                    canvas.yview_moveto(max(0, top+widget.winfo_height()-viewport+4)/height)
+            button.bind("<FocusIn>", reveal)
+            def wheel(event):
+                direction = -1 if getattr(event, "num", None)==4 or getattr(event, "delta", 0)>0 else 1
+                canvas.yview_scroll(direction, "units")
+                return "break"
+            for widget in (card, button, caption):
+                for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                    widget.bind(seq, wheel)
+        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            canvas.bind(seq, wheel)
 
     def draw_recent(self):
         page = self.pages["recent"]
