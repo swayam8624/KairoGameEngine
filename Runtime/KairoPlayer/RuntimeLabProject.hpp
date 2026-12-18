@@ -2,6 +2,7 @@
 #include "RuntimeStrategy.hpp"
 #include "RuntimeQuestDialogue.hpp"
 #include "RuntimeTowerDefense.hpp"
+#include <charconv>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -82,8 +83,15 @@ namespace kairo::player::detail
     }
     inline unsigned LabCount(std::istream& stream,unsigned minimum,unsigned maximum)
     {
+        // Formatted unsigned extraction may wrap negative text into a valid
+        // count. Require a complete unsigned decimal token on every host.
+        std::string token;
+        LabRequire(bool(stream>>token),"Missing lab count.");
         unsigned value=0;
-        LabRequire(bool(stream>>value)&&value>=minimum&&value<=maximum,"Lab count outside allowed range.");
+        const auto* end=token.data()+token.size();
+        const auto parsed=std::from_chars(token.data(),end,value);
+        LabRequire(parsed.ec==std::errc{}&&parsed.ptr==end&&value>=minimum&&value<=maximum,
+                   "Lab count outside allowed range.");
         return value;
     }
     inline std::string LabWord(std::istream& stream)

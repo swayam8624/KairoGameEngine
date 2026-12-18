@@ -1,0 +1,34 @@
+kairo-lab 1
+kind defense
+size 12 10
+gold 12
+lives 3
+map
+############
+###...##...#
+#..P..#..P.#
+S===..#..==E
+#..=..#..=.#
+#.P=..P..=.#
+#..=======.#
+#....P..P..#
+##..#..#..##
+############
+waves 3
+wave 6 3 3
+wave 9 6 2
+wave 12 10 2
+replay 13
+build 2 5
+build 6 5
+build 8 7
+start
+tick 60
+upgrade 2 5
+upgrade 6 5
+start
+tick 70
+upgrade 8 7
+build 9 2
+start
+tick 80

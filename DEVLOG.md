@@ -369,3 +369,9 @@ Added original deterministic self-contained three-joint skinned GLB generator, i
 
 - Added a standalone Tk desktop companion for seven existing authored configuration formats, record add/replace/remove, same-directory atomic publication, external edit detection, explicit discard/reload and unsaved-close confirmation. No scene or asset rewrite. Structural validation only; native semantic validation required.
 - Executed four local unittest cases using actual Tk windows under Xvfb (7 format subtests, record edits, save, stale-source rejection, symlink rejection and discard recovery). Exact uploaded source/test blobs match the locally executed files. Registered existing graphical CI workflow. Native Mac and full Player validation remain pending.
+
+## 2026-12-18 — Web Lab developer preview
+
+[Web Lab](Tools/WebLab/README.md) gives the five authored GameLab starters and Cloudbreak Pass a browser editor, replay inspection, branching playtests and single-file distribution. The C++ loader now rejects signed unsigned-count tokens after a negative version token reproduced as version 1. The browser adapter remains separate from the native renderer.
+
+Local GCC 14 C++23 and Node 24 parity compared 23,983 states in 106 valid fixtures and rejected 54 malformed fixtures in both implementations. Both original authored project tests passed. Browser checks covered a 220-step victory, a tick-17 regression after increasing wave health, undo, downloads, pad selection and a branching story win. Browser-produced .klab passed C++ validation. Full desktop release, GPU qualification and console support remain separate.
