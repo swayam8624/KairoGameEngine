@@ -275,6 +275,36 @@ const Lab = (() => {
     if(order[0]==='tick'&&list.at(-1)?.[0]==='tick'&&list.at(-1)[1]<1000)list.at(-1)[1]++;
     else list.push(order.slice());
   }
-  return {parse,encode,create,verify,qualify,steps,act,perfect,record,available,cells,distance,bounds};
+  function defenseTrace(source) {
+    const project = parse(source);
+    if (project.kind !== 'defense') throw new Error('Expected a defense project.');
+    const state = create(project);
+    const lines = [JSON.stringify({format:'kairo.trace.v1', scenario:'defense', step_hz:10})];
+    let tick = 0, rejected = 0;
+    function snapshot() {
+      const values = {
+        rejected, lives:state.lives, gold:state.gold, wave:state.wave,
+        defeated:state.defeated, spawned:state.spawned,
+        enemies:state.enemies.length,
+        enemy_hp:state.enemies.reduce((sum,e)=>sum+e.hp,0),
+        towers:state.towers.length,
+        tower_levels:state.towers.reduce((sum,t)=>sum+t.level,0),
+        active:state.active, won:state.won, ended:state.ended
+      };
+      lines.push(JSON.stringify({tick, state:values}));
+    }
+    snapshot();
+    for (const {a} of steps(project)) {
+      // Rejected in-game orders are no-ops; a balance change may make them unaffordable.
+      if (!act(project,state,a)) rejected++;
+      if (a[0] === 'tick') {
+        tick++;
+        snapshot();
+      }
+    }
+    return lines.join('\n')+'\n';
+  }
+
+  return {defenseTrace,parse,encode,create,verify,qualify,steps,act,perfect,record,available,cells,distance,bounds};
 })();
 if(typeof module!=='undefined')module.exports=Lab;

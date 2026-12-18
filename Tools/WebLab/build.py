@@ -2,6 +2,8 @@
 """Build one offline editor or one playable HTML file from a native .klab project."""
 import argparse
 import base64
+import hashlib
+import re
 import json
 import os
 from pathlib import Path
@@ -28,6 +30,13 @@ def bundle(data):
     source = (HERE / 'index.html').read_text('utf-8')
     for slot, name in [('STYLE','style.css'), ('RUNTIME','runtime.js'), ('ART','scene.js'), ('APP','app.js')]:
         source = source.replace('/*@' + slot + '*/', (HERE / name).read_text('utf-8'))
+    # Trust only the three immutable runtime scripts. The payload is inert data.
+    scripts = re.findall(r'<script>(.*?)</script>', source, re.S)
+    if len(scripts) != 3:
+        raise ValueError('Unexpected script layout')
+    hashes = [base64.b64encode(hashlib.sha256(s.encode('utf-8')).digest()).decode('ascii')
+              for s in scripts]
+    source = source.replace('@HASHES@', ' '.join("'sha256-" + h + "'" for h in hashes))
     notice = (ROOT / 'LICENSE').read_text('utf-8')
     source = source.replace('<!--@LICENSE-->', '<!--\n' + notice + '\n-->')
     # Export only build-time assets. Runtime DOM can contain browser extensions,

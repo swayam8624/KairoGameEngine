@@ -39,8 +39,7 @@
   let commands=[],cursor=0,muted=true,context,timer,playOnly=payload.player;
   let projects={...payload.projects},traceFull=false;
   const fastName=()=>titles[id]?.[0]||'My project';
-  // All projects and recordings stay in memory. Sharing serializes only the
-  // selected canonical document into the URL fragment after passing a replay.
+  // Files are exported explicitly. Keep legacy inbound links readable.
   function toast(message,ms=2700) {
     clearTimeout(timer);$('notice').textContent=message;$('notice').hidden=false;
     timer=setTimeout(()=>$('notice').hidden=true,ms);
@@ -64,7 +63,7 @@
       try {Lab.verify(p);valid=true;} catch(e){reason=e.message;}
     } catch(e){structural=reason=e.message;}
     $('check').innerHTML=valid?icon('check','ok')+'Winning replay verified':icon('alert','gold')+esc(reason);
-    $('export').disabled=$('share').disabled=$('replay').disabled=!valid;
+    $('export').disabled=$('replay').disabled=!valid;
     $('play').disabled=!!structural;
     if($('reason')){$('reason').textContent=valid?'Winning replay verified':reason;$('reason').className=valid?'ok':'gold';} if($('test'))$('test').disabled=!!structural;
   }
@@ -408,28 +407,52 @@
       safeChange(()=>{projects.custom=src;setProject('custom',src);});
     } catch(e){dialog('Could not open project','<p>'+esc(e.message)+'</p><p>Your current project is unchanged.</p>');}
   };
-  click('pilot',()=>dialog('Try Kairo with your team',
-    '<p>Have a level that keeps breaking after balance changes? I’m looking for small teams to test a paid integration around one level and one repeatable playtest.</p>'+
-    '<p>Start with a short description of your current tools and the test you want to repeat. GitHub issues are public. Keep private builds and studio details out.</p>'+
-    '<a target="_blank" rel="noopener" href="https://github.com/swayam8624/KairoGameEngine/issues/new?title=Studio%20pilot%20inquiry">Discuss a pilot on GitHub</a>'));
+  click('close',()=>$('dialog').close());
+  function replayCheck() {
+    dialog('Replay Check','<p>Cloudbreak Pass · Same tower orders, different enemies. Change the first wave and see when a winning strategy breaks. Your edits are untouched.</p>'+
+      '<label for="healthTest">Enemy health &nbsp; <strong class="ok" id="testValue"></strong></label>'+
+      '<input style="width:100%" type="range" id="healthTest" min="1" max="20" value="20">'+
+      '<p id="comparison" aria-live="polite"></p>'+
+      btn('getBase','Save baseline trace','down','line')+btn('getSample','Save trial trace','down','bright')+
+      (p.kind==='defense'&&!structural?btn('getCurrent','Save current project trace','down','line'):'')+
+      '<p>Traces include gameplay values. Compare them locally with the <a target="_blank" rel="noopener noreferrer" href="https://github.com/swayam8624/KairoGameEngine/tree/feature/web-lab-replay-preview/Tools/ReplayCheck">command-line tool and Godot example</a>.</p>'+
+      '<h3>Studio pilot</h3><p>Test one repeatable scenario in your own environment. Use a synthetic example. GitHub issues are public. Leave out builds, logs and private details.</p>'+
+      '<a target="_blank" rel="noopener noreferrer" href="https://github.com/swayam8624/KairoGameEngine/issues/new?title=Replay%20Check%20pilot%20inquiry">Request a pilot on GitHub</a>');
+    const src=payload.projects.cloudbreak;
+    const baseline=Lab.defenseTrace(src);
+    const samples=text=>text.trim().split('\n').slice(1).map(line=>JSON.parse(line).state);
+    const original=samples(baseline);
+    let candidate;
+    function update() {
+      const trial=Lab.parse(src);
+      const hp=Number($('healthTest').value);
+      trial.waves[0].health=hp;
+      candidate=Lab.defenseTrace(Lab.encode(trial));
+      const after=samples(candidate);
+      const first=after.findIndex((v,i)=>JSON.stringify(v)!==JSON.stringify(original[i]));
+      const leak=after.findIndex(v=>v.lives<trial.lives);
+      $('testValue').textContent='3 → '+hp;
+      $('comparison').textContent=(first<0?'All recorded states match. ':'First state difference at tick '+first+'. ')+
+        (leak<0?'No lives lost.':'First life lost at tick '+leak+'.')+
+        ' Remaining lives '+after.at(-1).lives+' / '+trial.lives+'.';
+    }
+    $('healthTest').oninput=update;update();
+    click('getBase',()=>download('baseline.jsonl',baseline,'application/x-ndjson'));
+    click('getSample',()=>download('candidate.jsonl',candidate,'application/x-ndjson'));
+    if($('getCurrent'))click('getCurrent',()=>download('project.jsonl',Lab.defenseTrace(Lab.encode(p)),'application/x-ndjson'));
+  }
+  click('pilot',replayCheck);
   click('guide',()=>dialog('Kairo Web Lab','<p>Pick a project by its title. Play it, edit a tile or a line, then watch its winning replay. You can take over mid-replay, win and save a new solution.</p>'+
     '<h3>Controls</h3><p>Click tiles or move with the arrow keys and press Enter. Space starts a wave or pauses playback. Use 1 and 2 for workers or choices. R restarts.</p>'+
     '<h3>What gets checked</h3><p>The browser runs the recorded commands against this map. One solution demonstrates a possible win. It doesn’t test every route or certify a native build.</p>'+
     '<h3>Save before you leave</h3><p>Edits live in this tab. Export a .klab file to reopen it, or choose HTML for an offline game.</p>'+
     '<a target="_blank" rel="noopener" href="https://github.com/swayam8624/KairoGameEngine">Native engine on GitHub</a>'));
-  click('share',()=>{
-    if(!valid)return;
-    const source=Lab.encode(p);Lab.qualify(source);
-    const root=location.protocol==='https:'?location.origin+location.pathname:'https://kairo-engine.awakefairy131072.chatgpt.site/';
-    const url=root+'#lab='+btoa(source).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-    dialog('Share a playable project','<p>The link contains the level, dialogue and winning moves. Anyone with it can open and edit a copy. Leave private material out.</p>'+
-      '<input readonly id="url" aria-label="Project URL">'+btn('copy','Copy link','link','bright')+
-      (url.length>2048?'<p>Some apps shorten long links. Export a .klab file if needed.</p>':''));
-    $('url').value=url;
-    click('copy',async()=>{
-      try{await navigator.clipboard.writeText(url);$('copy').textContent='Copied';}
-      catch{$('url').focus();$('url').select();$('copy').textContent='Select and copy the link';}
-    });
+  click('privacy',()=>{
+    dialog('Project privacy','<h3>In this tab</h3><p>Web Lab reads the file you select into memory. The editor has no project upload, cloud save or analytics. Reloading can discard your work.</p>'+
+      '<h3>On your device</h3><p>Exported projects and games include the winning moves and story. Trace files include game state. Your download folder may sync to another service.</p>'+
+      '<h3>Outside this tab</h3><p>The host receives page requests. Older project links contain readable project data. Avoid sharing them. GitHub feedback is public. Use a reviewed offline copy for confidential work.</p>'+
+      (valid?btn('localSave','Save project file','down','bright'):'<p>A winning replay is required to save a project.</p>'));
+    if(valid)click('localSave',()=>download(id+'.klab',Lab.encode(p),'text/plain'));
   });
   click('sound',()=>{
     try {
@@ -467,7 +490,7 @@
   });
   document.addEventListener('visibilitychange',()=>{acc=0;last=performance.now();});
   if(playOnly) {
-    for(const unique of ['open','export','share','edit','guide','pilot','projectName'])$(unique).hidden=true;
+    for(const unique of ['open','export','privacy','edit','guide','pilot','projectName'])$(unique).hidden=true;
     const label=document.createElement('h2');
     label.textContent=titles[Object.keys(projects)[0]][0];
     document.querySelector('.picker').append(label);
@@ -477,13 +500,16 @@
   if(!playOnly&&location.hash) {
     try {
       if(location.hash.startsWith('#lab=')) {
-        const data=location.hash.slice(5);if(data.length>21846)throw new Error('Project is too large.');
+        const data=location.hash.slice(5);
+        try {window.history.replaceState(null,'',location.pathname+location.search);} catch { /* offline file restrictions */ }
+        if(data.length>21846)throw new Error('Project is too large.');
         const src=atob(data.replaceAll('-','+').replaceAll('_','/'));
         Lab.qualify(src);projects.custom=src;initial='custom';
       } else if(Object.hasOwn(projects,location.hash.slice(1)))initial=location.hash.slice(1);
     } catch(e){warning='Invalid project link. '+e.message;}
   }
   setProject(initial,projects[initial]);
+  if(!playOnly&&location.hash==='#replay-check')replayCheck();
   if(warning)toast(warning,5100);
   requestAnimationFrame(tick);
 })();

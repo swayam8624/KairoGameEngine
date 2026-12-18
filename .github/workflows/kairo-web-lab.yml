@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'Tools/WebLab/**'
+      - 'Tools/ReplayCheck/**'
       - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
       - 'Runtime/KairoPlayer/RuntimeStrategy.hpp'
       - 'Runtime/KairoPlayer/RuntimeTowerDefense.hpp'
@@ -22,6 +23,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Compare browser state with the native C++23 oracle
         run: node Tools/WebLab/tests/parity.js
+      - name: Check local traces, Godot fixtures and browser packaging policy
+        run: python3 -m unittest discover -s Tools/ReplayCheck
       - name: Package the studio and an offline game
         run: |
           python3 Tools/WebLab/build.py "$RUNNER_TEMP/kairo.html"

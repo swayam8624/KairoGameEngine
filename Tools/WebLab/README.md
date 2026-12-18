@@ -7,9 +7,13 @@
 1. Open **Cloudbreak Pass**. Choose **Replay**, press play and watch the towers clear three waves. Scrub to any earlier step and select **Take over here** to try another strategy.
 2. Choose **Edit** and change wave 1 health from 3 to 20. The original solution loses its first life at tick 17. This tells you exactly where that strategy stops working.
 3. Undo the change, or finish a perfect playtest and select **Use this run**. A single working solution establishes that one route exists. Difficulty, alternative routes and balance still need human testing.
-4. **Export** a self-contained HTML player or the editable `.klab` file. **Share project** puts the entire document in the link fragment. Anyone who has the link can read the map, story and replay. Keep a file copy before closing the tab. The editor has no cloud saves.
+4. **Export** a self-contained HTML player or the editable `.klab` file. **Privacy** explains exports and local storage. New exports are files only. Legacy project URLs still contain the whole document. The editor tries to clear the fragment on opening one, but existing copies remain readable. Keep a file copy before closing the tab. The editor has no cloud saves.
 
 Choose a different game from the title menu. In strategy, select a worker and a deposit, then move the other worker if it blocks the route. In fiction, use the numbered choices to complete objectives. The Source button accepts the native document language for larger edits. Only exportable projects can be opened as files. An edited draft can be playtested before it has a valid replay.
+
+## Replay Check
+
+[Compare two Cloudbreak runs](https://kairo-engine.awakefairy131072.chatgpt.site/#replay-check) from the footer. Save the two JSONL files separately, or export the current defense replay even if it loses. Use [the local comparison tool](../ReplayCheck/) for automation. The slider always uses the built-in example. Trace files contain gameplay state in plain text. Keep them private.
 
 ## Build and check
 

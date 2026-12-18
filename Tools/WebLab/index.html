@@ -3,6 +3,8 @@
 <!--@LICENSE-->
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @HASHES@; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1015">
 <meta name="description" content="Play, edit and export six games in Kairo Engine. Check a winning replay, then share a standalone HTML game or take the project into native Kairo.">
@@ -56,11 +58,11 @@
   <div class="foot">
     <span id="check" role="status"></span>
     <div><button id="guide"><i data-icon="book"></i>Guide</button>
-    <button id="share"><i data-icon="link"></i>Share project</button></div>
+    <button id="privacy"><i data-icon="book"></i>Privacy</button></div>
   </div>
-  <div class="signature"><span>Kairo Engine · Developer preview</span><div class="group"><button id="pilot">Studio pilot</button><a href="https://github.com/swayam8624/KairoGameEngine/issues/new" target="_blank" rel="noopener">Give feedback</a></div></div>
+  <div class="signature"><span>Kairo Engine · Developer preview</span><div class="group"><button id="pilot">Replay Check</button><a href="https://github.com/swayam8624/KairoGameEngine/issues/new" target="_blank" rel="noopener">Give feedback</a></div></div>
 </main>
-<dialog id="dialog"><form method="dialog"><button aria-label="Close dialog" id="close"><i data-icon="close"></i></button></form><div id="dialogBody"></div></dialog>
+<dialog id="dialog"><button aria-label="Close dialog" id="close"><i data-icon="close"></i></button><div id="dialogBody"></div></dialog>
 <noscript>Enable JavaScript to run Kairo Web Lab.</noscript>
 <script id="payload" type="application/octet-stream">@PAYLOAD@</script>
 <script>/*@RUNTIME*/</script>
