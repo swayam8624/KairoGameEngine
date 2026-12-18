@@ -1,0 +1,44 @@
+name: Kairo Web Lab
+on:
+  pull_request:
+    paths:
+      - 'Tools/WebLab/**'
+      - 'docs/DEVELOPER_GUIDE.md'
+      - 'Tools/ReplayCheck/**'
+      - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
+      - 'Runtime/KairoPlayer/RuntimeStrategy.hpp'
+      - 'Runtime/KairoPlayer/RuntimeTowerDefense.hpp'
+      - 'Runtime/KairoPlayer/RuntimeQuestDialogue.hpp'
+      - 'scripts/kairo_lab_workbench.py'
+      - '.github/workflows/kairo-web-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare browser state with the native C++23 oracle
+        run: node Tools/WebLab/tests/parity.js
+      - name: Check local traces, Godot fixtures and browser packaging policy
+        run: python3 -m unittest discover -s Tools/ReplayCheck
+      - name: Package the studio and an offline game
+        run: |
+          python3 Tools/ReplayCheck/package_preview.py "$RUNNER_TEMP/Kairo-Preview.zip"
+          python3 Tools/WebLab/build.py "$RUNNER_TEMP/game.html" --project Tools/WebLab/Cloudbreak.klab
+
+      - name: Verify extracted developer preview
+        run: |
+          unzip -q "$RUNNER_TEMP/Kairo-Preview.zip" -d "$RUNNER_TEMP/unpacked"
+          cd "$RUNNER_TEMP/unpacked/Kairo-Preview"
+          sha256sum -c SHA256SUMS
+          python3 Tools/ReplayCheck/balance_sweep.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Kairo-developer-preview
+          path: ${{ runner.temp }}/Kairo-Preview.zip
+          if-no-files-found: error

@@ -40,6 +40,27 @@ def sha(value):
     return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
 
 
+def verify_lan_evidence(index, receipt):
+    # Earlier candidates did not ship the LAN Workbench. Once its script is
+    # present, the LAN receipt is mandatory, not an optional assertion.
+    lan = receipt.get('private_lan_validation')
+    if 'scripts/kairo_lan_workbench.py' not in index and lan is None:
+        return
+    encrypted = 'scripts/kairo_lan_tls.py' in index
+    release.require('scripts/kairo_lan_workbench.py' in index and
+                    isinstance(receipt.get('local_multiplayer_validation'),dict) and
+                    isinstance(lan,dict) and lan.get('schema')==1 and
+                    lan.get('transport')==('private-ipv4-tls' if encrypted else 'private-ipv4-tcp') and
+                    lan.get('same_host_private_interface') is True and
+                    lan.get('authoritative_turns_verified')==6 and
+                    lan.get('ticket_bound_clients')==2 and
+                    lan.get('invalid_endpoints_and_missing_ticket_rejected') is True and
+                    lan.get('physical_two_device_qualified') is False and
+                    lan.get('encrypted_transport') is encrypted and
+                    (not encrypted or lan.get('wrong_certificate_and_plaintext_rejected') is True),
+                    'Missing or inconsistent private LAN evidence')
+
+
 def verify_candidate(folder, target, commit):
     folder = Path(folder).resolve(strict=True)
     release.require(target in TARGETS and re.fullmatch(r'[0-9a-f]{40}', commit),
@@ -80,7 +101,42 @@ def verify_candidate(folder, target, commit):
     tools = imports.get('tools', [])
     lab = receipt.get('specialized_project_validation')
     race = receipt.get('racing_project_validation')
-    expected_tools = 9 if race is not None else (8 if lab is not None else 7)
+    orbit = receipt.get('third_person_project_validation')
+    if orbit is not None:
+        release.require(isinstance(orbit,dict) and orbit.get('schema')==1 and orbit.get('project')=='third-person-action'
+                        and orbit.get('native_obstruction_defeat_and_capture') is True
+                        and orbit.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing third-person orbit and combat qualification')
+    fps = receipt.get('first_person_project_validation')
+    if fps is not None:
+        release.require(isinstance(fps,dict) and fps.get('schema')==1 and fps.get('project')=='first-person-gallery'
+                        and fps.get('native_aim_defeat_and_capture') is True
+                        and fps.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing first-person aim and capture qualification')
+    survival = receipt.get('survival_project_validation')
+    coop = receipt.get('local_multiplayer_validation')
+    expected_tools = 13 if coop is not None else (11 if survival is not None else (9 if race is not None else (8 if lab is not None else 7)))
+    if coop is not None:
+        release.require(survival is not None and isinstance(coop,dict) and coop.get('schema')==1
+                        and coop.get('project')=='coop-relay' and coop.get('transport')=='loopback-tcp'
+                        and coop.get('native_two_client_victory_and_capture') is True
+                        and coop.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing native local multiplayer qualification')
+        suffix = '.exe' if target.startswith('windows-') else ''
+        for name in ('KairoCoopLab','KairoCoopClient'):
+            release.require(any(row['path']=='build/game-clang/Runtime/KairoPlayer/'+name+suffix for row in tools),
+                            'Multiplayer native host missing')
+    if survival is not None:
+        release.require(race is not None and isinstance(survival,dict) and survival.get('schema')==1
+                        and survival.get('worlds_validated')==['caves','surface']
+                        and survival.get('user_save_untouched') is True
+                        and survival.get('native_survival_smokes') is True
+                        and survival.get('renderer')==('metal' if target=='macos-arm64' else 'vulkan'),
+                        'Missing native survival qualification')
+        suffix = '.exe' if target.startswith('windows-') else ''
+        for name in ('KairoCraftStream','KairoCraftCaves'):
+            release.require(any(row['path']=='build/game-clang/Runtime/KairoPlayer/'+name+suffix for row in tools),
+                            'Survival native host missing')
     if race is not None:
         release.require(lab is not None and isinstance(race,dict) and race.get('schema')==1
                         and race.get('project')=='checkpoint-sprint'
@@ -115,6 +171,7 @@ def verify_candidate(folder, target, commit):
         index = json.loads(z.read(index_name))
         release.require(isinstance(index, dict) and set(index) == set(names) - {index_name}
                         and len(names) == receipt.get('file_count'), 'Studio inventory differs')
+        verify_lan_evidence(index, receipt)
         # The receipt counts the entire archive, including the index itself.
         # The index lists only the other files to avoid recursive self-hashing.
         for entry in entries:

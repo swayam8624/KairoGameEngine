@@ -5,6 +5,10 @@ on:
     paths:
       - 'scripts/kairo_hub.py'
       - 'scripts/qualify_complete_creator_workflow.py'
+      - 'scripts/qualify_full_catalog.py'
+      - 'scripts/kairo_specialized_export.py'
+      - 'scripts/kairo_specialized_launch.py'
+      - 'scripts/tests/test_kairo_specialized_export.py'
       - 'scripts/tests/test_complete_creator_gate.py'
       - 'scripts/kairo_game_installer.py'
       - 'scripts/local_runtime_discovery.py'
@@ -13,6 +17,18 @@ on:
       - 'scripts/kairo_template_variants.py'
       - 'scripts/kairo_lab_workbench.py'
       - 'scripts/kairo_racing_workbench.py'
+      - 'scripts/kairo_survival_workbench.py'
+      - 'scripts/kairo_multiplayer_workbench.py'
+      - 'scripts/kairo_lan_workbench.py'
+      - 'scripts/kairo_lan_tls.py'
+      - 'scripts/tests/test_lan_workbench.py'
+      - 'scripts/tests/test_multiplayer_supervisor.py'
+      - 'scripts/kairo_matchmaking.py'
+      - 'Runtime/KairoPlayer/RuntimeCoop*.hpp'
+      - 'Runtime/KairoPlayer/RuntimeLoopbackTcp.hpp'
+      - 'scripts/tests/test_survival_workbench.py'
+      - 'Runtime/KairoPlayer/CraftStreamDemo.cpp'
+      - 'Runtime/KairoPlayer/CraftCaveDemo.cpp'
       - 'scripts/tests/test_racing_template.py'
       - 'Samples/KairoRacingGame/RaceProgress*'
       - 'Samples/CheckpointSprint/**'
@@ -20,6 +36,12 @@ on:
       - 'scripts/tests/authored_lab_replay.cpp'
       - 'Runtime/KairoPlayer/RuntimeLabProject.hpp'
       - 'Runtime/KairoPlayer/RuntimeTowerDefense.hpp'
+      - 'Runtime/KairoPlayer/RuntimePerspectiveRig.hpp'
+      - 'Runtime/KairoPlayer/RuntimeOrbitRig.hpp'
+      - 'Runtime/KairoPlayer/tests/RuntimePerspectiveRigTests.cpp'
+      - 'Runtime/KairoPlayer/RuntimeCombatBridge.cppm'
+      - 'Runtime/KairoPlayer/RuntimeInputBridge.cppm'
+      - 'Runtime/KairoPlayer/main.cpp'
       - 'Runtime/KairoPlayer/RuntimeGameLabView.hpp'
       - 'Runtime/KairoPlayer/GameLab.cpp'
       - 'scripts/tests/test_expanded_catalog.py'
@@ -48,7 +70,7 @@ jobs:
       - name: Install graphical test prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core
+          sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core openssl
       - name: Exercise real Tk layout and project creation
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 xvfb-run -a /usr/bin/python3 -B scripts/tests/test_hub_layout.py -v
       - name: Exercise real Hub to Workbench process handoff
@@ -62,6 +84,9 @@ jobs:
       - name: Exercise fail-closed complete creator evidence gate
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_complete_creator_gate.py -v
 
+      - name: Verify standalone specialized export integrity and save isolation
+        run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_kairo_specialized_export.py -v
+
       - name: Create all 22 catalog projects and replay new worlds using C++23
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_expanded_catalog.py -v
 
@@ -70,3 +95,30 @@ jobs:
 
       - name: Verify native race progression and first-party project transactions
         run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_racing_template.py -v
+
+      - name: Verify C++23 view-relative movement and independent 3D projectile direction
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          c++ -std=c++23 -Wall -Wextra -Werror -I Runtime/KairoPlayer \
+            Runtime/KairoPlayer/tests/RuntimePerspectiveRigTests.cpp -o "$scratch/perspective"
+          "$scratch/perspective"
+
+      - name: Verify persistent survival project manifests and save isolation
+        run: PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_survival_workbench.py -v
+
+      - name: Compile native TCP authority and exercise protected two-client Studio supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          mkdir -p "$scratch/Runtime/KairoPlayer"
+          c++ -std=c++23 -Wall -Wextra -Werror -pthread -I Runtime/KairoPlayer \
+            Samples/NetworkLab/CoopLab.cpp -o "$scratch/Runtime/KairoPlayer/KairoCoopLab"
+          PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/kairo_multiplayer_workbench.py \
+            --build "$scratch" --headless-regression
+          PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_multiplayer_supervisor.py "$scratch" -v
+          PYTHONPATH=scripts PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/tests/test_lan_workbench.py "$scratch" -v

@@ -1,12 +1,13 @@
 import json
 from pathlib import Path
-import shutil
 import tempfile
 import unittest
 import studio_game_export as export
 
 
 class Tests(unittest.TestCase):
+    PLAYER_BYTES = b'fixture Player contents\n'
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -14,7 +15,8 @@ class Tests(unittest.TestCase):
         self.studio = self.root / 'studio'; self.studio.mkdir()
         self.project = self.root / 'project'; self.project.mkdir()
         (self.project / 'LICENSE').write_text('user license')
-        self.player = self.root / 'KairoPlayer'; shutil.copyfile('/bin/true', self.player)
+        self.player = self.root / 'KairoPlayer'
+        self.player.write_bytes(self.PLAYER_BYTES)
         self.index = {}
         self.put('build/game-clang/Runtime/KairoPlayer/KairoPlayer', self.player.read_bytes())
         lock = self.put('workspace.lock', b'fixture lock')
@@ -49,7 +51,7 @@ class Tests(unittest.TestCase):
     def test_tampering_and_player_mismatch(self):
         self.player.write_bytes(b'wrong')
         with self.assertRaises(ValueError): export.stage_notices(self.studio, self.player, self.project)
-        shutil.copyfile('/bin/true', self.player)
+        self.player.write_bytes(self.PLAYER_BYTES)
         (self.studio / 'KairoNotices/KairoGameEngine.txt').write_bytes(b'changed')
         with self.assertRaises(ValueError): export.stage_notices(self.studio, self.player, self.project)
         self.assertEqual(list(self.project.iterdir()), [self.project / 'LICENSE'])

@@ -13,6 +13,8 @@ import Kairo.Renderer;
 
 export namespace kairo::player
 {
+    struct RuntimeLookSample { bool Active=false; double X=0,Y=0; };
+
     /// Platform adapter for one standalone player window.
     ///
     /// Input: an immutable authored action map and the GLFW-backed renderer
@@ -112,6 +114,25 @@ export namespace kairo::player
             }
         }
 
+        // Lock the cursor only for an opted-in camera during active gameplay.
+        // Menu/focus loss restores a normal cursor; the camera rig resets its
+        // own delta baseline on the next active sample.
+        [[nodiscard]] RuntimeLookSample LookCursor(kairo::renderer::Window& window,bool enabled)
+        {
+            auto* native=window.NativeHandle();
+            const auto [w,h]=window.FramebufferExtent();
+            const bool active=enabled&&w&&h&&glfwGetWindowAttrib(native,GLFW_FOCUSED)==GLFW_TRUE
+                &&glfwGetWindowAttrib(native,GLFW_ICONIFIED)!=GLFW_TRUE;
+            if(active!=m_LookCaptured)
+            {
+                glfwSetInputMode(native,GLFW_CURSOR,active?GLFW_CURSOR_DISABLED:GLFW_CURSOR_NORMAL);
+                m_LookCaptured=active;
+            }
+            RuntimeLookSample sample{active,0,0};
+            if(active)glfwGetCursorPos(native,&sample.X,&sample.Y);
+            return sample;
+        }
+
         // Optional features query whether the project defines a named action
         // before evaluating it; absence is distinct from a zero current value.
         [[nodiscard]] bool HasAction(std::string_view name) const noexcept
@@ -138,5 +159,6 @@ export namespace kairo::player
         detail::RuntimeControlGate<8> m_MouseButtons;
         std::array<detail::RuntimeGamepadGate,kairo::engine::InputState::MaximumGamepads> m_Pads;
         bool m_MouseBaseline=false;
+        bool m_LookCaptured=false;
     };
 }

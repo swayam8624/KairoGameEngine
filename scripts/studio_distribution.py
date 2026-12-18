@@ -24,15 +24,15 @@ SCRIPTS = ('kairo_hub.py', 'kairo_hub_core.py', 'kairo_project_workflow.py',
            'create_kairo_project.py', 'kairo_world2d_editor.py', 'kairo_platformer_editor.py',
            'kairo_gameplay_editor.py', 'kairo_menu_designer.py', 'kairo_ui2d_designer.py',
            'kairo_audio2d_editor.py', 'kairo_vfx2d_editor.py', 'kairo_release.py', 'studio_game_export.py', 'install_local_windows_game.py',
-           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py')
+           'install_local_macos_game.py', 'verify_private_game_install.py', 'launch_private_game.py', 'kairo_game_installer.py', 'local_runtime_discovery.py', 'kairo_template_variants.py', 'kairo_lab_workbench.py', 'kairo_racing_workbench.py', 'kairo_survival_workbench.py', 'kairo_multiplayer_workbench.py', 'kairo_matchmaking.py', 'kairo_lan_workbench.py', 'kairo_lan_tls.py', 'kairo_specialized_launch.py')
 SAMPLES = ('PlayableVerticalSlice', 'BeaconRun', 'KeyGateArena', 'PlatformerProject',
            'World2DProject', 'PhysicsWorld2DProject', 'SignalVault',
            'CombatArena', 'EnemyArena', 'NavigationArena', 'VisibleProjectileArena',
            'HealthArena', 'DoorArena', 'EventArena', 'TriggerArena', 'AuthoredMenu',
-           'MeshParticleArena', 'CheckpointSprint')
+           'MeshParticleArena', 'CheckpointSprint', 'FirstPersonGallery', 'ThirdPersonAction')
 TOOLS = {'components/KairoEditor': ('KairoEditorApp', 'KairoProjectCompiler'),
          'Runtime/KairoPlayer': ('KairoPlayer', 'KairoWorld2DTool', 'KairoWorld2DInputTool',
-                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab'),
+                                 'KairoWorld2DAudioTool', 'KairoMenuDocumentTool', 'KairoGameLab', 'KairoCraftStream', 'KairoCraftCaves', 'KairoCoopLab', 'KairoCoopClient'),
          'Samples/KairoRacingGame': ('KairoRacingGame',)}
 MAX_BYTES = 4 * 1024**3
 MAX_FILES = 20000
@@ -270,6 +270,101 @@ print(json.dumps({'schema':1,'project':'checkpoint-sprint',
         require(racing_evidence['project_owned_executable_validated'] and
                 (lab_renderer=='none' or racing_evidence['native_movement_and_capture']),
                 'Missing first-party racing evidence')
+        fps_evidence={'schema':1,'project':'first-person-gallery','renderer':lab_renderer,
+                      'native_aim_defeat_and_capture':False}
+        if lab_renderer!='none':
+            player=installed/'build/game-clang/Runtime/KairoPlayer'/('KairoPlayer'+suffix)
+            gallery=projects/'Studio fps/Project.kproject'
+            result=subprocess.run([str(player),str(gallery),'--renderer',lab_renderer,'--aim-smoke'],
+                                  cwd=gallery.parent,env=env,capture_output=True,text=True,
+                                  errors='replace',timeout=180)
+            print(result.stdout,result.stderr,flush=True)
+            require(result.returncode==0 and 'Native first-person aim and target defeat passed.' in result.stdout
+                    and 'Native viewport smoke passed' in result.stdout,'First-person native aim qualification failed')
+            fps_evidence['native_aim_defeat_and_capture']=True
+        orbit_evidence={'schema':1,'project':'third-person-action','renderer':lab_renderer,
+                        'native_obstruction_defeat_and_capture':False}
+        if lab_renderer!='none':
+            action=projects/'Studio tps/Project.kproject'
+            result=subprocess.run([str(player),str(action),'--renderer',lab_renderer,'--orbit-smoke'],
+                                  cwd=action.parent,env=env,capture_output=True,text=True,
+                                  errors='replace',timeout=180)
+            print(result.stdout,result.stderr,flush=True)
+            require(result.returncode==0 and 'Native orbit camera obstruction passed.' in result.stdout
+                    and 'Native third-person facing and target defeat passed.' in result.stdout
+                    and 'Native viewport smoke passed' in result.stdout,'Third-person native orbit qualification failed')
+            orbit_evidence['native_obstruction_defeat_and_capture']=True
+        survival_code = '''from pathlib import Path
+import json, sys
+from kairo_survival_workbench import TEMPLATES, World, create, run, read
+root, projects = map(Path, sys.argv[1:3])
+renderer = sys.argv[3]
+build = root / 'build/game-clang'
+for kind in TEMPLATES:
+    project = create(projects, 'Survival ' + kind, kind, 42, kind=='surface', build)
+    save=project.parent/'World.ksave'
+    original=save.read_bytes()
+    assert original
+    print(run(build,project,'validate'),flush=True)
+    try:
+        run(build,project,'initialize')
+    except ValueError:
+        pass
+    else:
+        raise RuntimeError('Existing world save was accepted for initialization')
+    manifest=project.read_bytes()
+    world=read(project)
+    project.write_bytes(World(world.name,kind,43,world.weather).encode())
+    try:
+        try:
+            run(build,project,'validate')
+        except ValueError:
+            pass
+        else:
+            raise RuntimeError('Mismatched saved seed was accepted')
+    finally:
+        project.write_bytes(manifest)
+    print(run(build,project,'validate'),flush=True)
+    if renderer != 'none':
+        print(run(build,project,'smoke',renderer),flush=True)
+    assert save.read_bytes()==original
+    assert not (project.parent/'.survival-active').exists()
+print(json.dumps({'schema':1,'worlds_validated':sorted(TEMPLATES),'native_survival_smokes':renderer!='none',
+                  'user_save_untouched':True,'renderer':renderer}))
+'''
+        result=subprocess.run([sys.executable,'-B','-c',survival_code,str(installed),str(projects),lab_renderer],
+                              cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=720)
+        print(result.stdout,result.stderr,flush=True)
+        require(result.returncode==0,'Native survival qualification failed')
+        survival_evidence=json.loads(result.stdout.strip().splitlines()[-1])
+        require(survival_evidence['worlds_validated']==['caves','surface'] and survival_evidence['user_save_untouched']
+                and (lab_renderer=='none' or survival_evidence['native_survival_smokes']),
+                'Missing survival world qualification')
+        coop_evidence={'schema':1,'project':'coop-relay','transport':'loopback-tcp',
+                       'native_two_client_victory_and_capture':False,'renderer':lab_renderer}
+        if lab_renderer!='none':
+            result=subprocess.run([sys.executable,'-B',str(installed/'scripts/kairo_multiplayer_workbench.py'),
+                                   '--build',str(installed/'build/game-clang'),'--renderer',lab_renderer,'--smoke'],
+                                  cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=150)
+            print(result.stdout,result.stderr,flush=True)
+            require(result.returncode==0 and
+                    'Both graphical clients reached the same authoritative victory and changed actual native captures' in result.stdout,
+                    'Local multiplayer native qualification failed')
+            coop_evidence['native_two_client_victory_and_capture']=True
+        # Execute source test orchestration with the relocated Studio modules
+        # and binaries only. The test uses an actually assigned private IPv4
+        # interface, not a loopback alias, and checks every server turn.
+        lan_result=subprocess.run([sys.executable,'-B',str(source/'scripts/tests/test_lan_workbench.py'),
+                                  str(installed/'build/game-clang'),'-v'],
+                                 cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=100)
+        print(lan_result.stdout,lan_result.stderr,flush=True)
+        require(lan_result.returncode==0 and
+                'Actual private IPv4 TLS session: plaintext and wrong certificates rejected; both clients verified all six turns.' in lan_result.stdout,
+                'Installed private LAN qualification failed')
+        lan_evidence={'schema':1,'transport':'private-ipv4-tls',
+                      'same_host_private_interface':True,'authoritative_turns_verified':6,
+                      'ticket_bound_clients':2,'invalid_endpoints_and_missing_ticket_rejected':True,
+                      'physical_two_device_qualified':False,'encrypted_transport':True,'wrong_certificate_and_plaintext_rejected':True}
         creator_evidence = None
         if notices is not None:
             # Test the same installed Workbench export path used by creators.
@@ -357,6 +452,11 @@ unpack(archive, projects / 'Exported game')
                    'complete_creator_workflow': creator_evidence,
                    'specialized_project_validation': lab_evidence,
                    'racing_project_validation': racing_evidence,
+                   'first_person_project_validation': fps_evidence,
+                   'third_person_project_validation': orbit_evidence,
+                   'survival_project_validation': survival_evidence,
+                   'local_multiplayer_validation': coop_evidence,
+                   'private_lan_validation': lan_evidence,
                    'editor_and_player_graphical_smoke': graphical,
                    'native_import_inventory_sha256': hashlib.sha256(import_bytes).hexdigest(),
                    'native_target': imports['target'], 'native_tools_inspected': len(imports['tools']),

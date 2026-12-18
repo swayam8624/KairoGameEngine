@@ -84,6 +84,7 @@ namespace kairo::player::detail
         [[nodiscard]] unsigned Lives() const{return m_Lives;}
         [[nodiscard]] unsigned Wave() const{return m_Wave;}
         [[nodiscard]] unsigned WaveCount() const{return static_cast<unsigned>(m_Waves.size());}
+        [[nodiscard]] unsigned Spawned() const{return m_Spawned;}
         [[nodiscard]] unsigned Defeated() const{return m_Defeated;}
         [[nodiscard]] bool Active() const{return m_Active;}
         [[nodiscard]] bool Lost() const{return m_Lives==0;}

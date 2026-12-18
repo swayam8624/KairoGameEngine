@@ -1,5 +1,11 @@
 # KairoGameEngine
 
+**[Developer guide](docs/DEVELOPER_GUIDE.md)** · [Build Studio](docs/STUDIO_RELEASE_CANDIDATE_GUIDE.md) · [Project format](Tools/WebLab/FORMAT.md) · [Run the native balance sweep](Tools/ReplayCheck/README.md)
+
+Developer preview 0.2 combines Studio, Web Lab and Replay Check. The desktop candidate is unsigned. See the release guide before running native binaries.
+
+**[Try Kairo Web Lab](https://kairo-engine.awakefairy131072.chatgpt.site/)** · Play six games, edit their maps or dialogue, take over a recorded win and export offline HTML or a native GameLab project. [Build and test the preview](Tools/WebLab/README.md).
+
 Kairo is a game-development engine first: build, author, play, debug and ship games. The ordinary workspace contains only dependencies required by the Editor and Player. Independent research, DCC tools, compute experiments and the offline renderer are not prerequisites.
 
 **Craft development playtest:** [build, launch, controls, progression and verification](docs/CRAFT_PLAYTEST.md).
@@ -9,7 +15,7 @@ Kairo is a game-development engine first: build, author, play, debug and ship ga
 ## Start here: game-first workspace
 
 ```bash
-git clone https://github.com/swayam8624/KairoGameEngine.git
+git clone --branch preview/studio-replay-02 https://github.com/swayam8624/KairoGameEngine.git
 cd KairoGameEngine
 bash scripts/bootstrap_workspace.sh
 bash scripts/build_and_test.sh

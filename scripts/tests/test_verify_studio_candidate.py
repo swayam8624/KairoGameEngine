@@ -7,7 +7,7 @@ import tempfile
 import unittest
 import zipfile
 
-from verify_studio_candidate import verify_candidate, digest
+from verify_studio_candidate import verify_candidate, digest, verify_lan_evidence
 
 
 class Tests(unittest.TestCase):
@@ -76,6 +76,34 @@ class Tests(unittest.TestCase):
             self.save(root)
             with self.assertRaisesRegex(ValueError, 'relocated_graphical_smoke'):
                 verify_candidate(root, 'linux-x86_64', self.commit)
+
+    def test_lan_evidence_mandatory_when_tool_shipped(self):
+        index={'scripts/kairo_lan_workbench.py':{}}
+        verify_lan_evidence({}, {})
+        receipt={'local_multiplayer_validation':{}, 'private_lan_validation':{
+            'schema':1,'transport':'private-ipv4-tcp',
+            'same_host_private_interface':True,'authoritative_turns_verified':6,
+            'ticket_bound_clients':2,'invalid_endpoints_and_missing_ticket_rejected':True,
+            'physical_two_device_qualified':False,'encrypted_transport':False}}
+        verify_lan_evidence(index,receipt)
+        tls_index={**index,'scripts/kairo_lan_tls.py':{}}
+        with self.assertRaisesRegex(ValueError,'private LAN evidence'):
+            verify_lan_evidence(tls_index,receipt)
+        tls_receipt={**receipt,'private_lan_validation':{**receipt['private_lan_validation'],
+            'transport':'private-ipv4-tls','encrypted_transport':True,'wrong_certificate_and_plaintext_rejected':True}}
+        verify_lan_evidence(tls_index,tls_receipt)
+        with self.assertRaisesRegex(ValueError,'private LAN evidence'):
+            verify_lan_evidence(index,{})
+        with self.assertRaisesRegex(ValueError,'private LAN evidence'):
+            verify_lan_evidence({},receipt)
+        for field,value in [('authoritative_turns_verified',5),('ticket_bound_clients',1),
+                            ('same_host_private_interface',False),('encrypted_transport',True),
+                            ('physical_two_device_qualified',True),
+                            ('invalid_endpoints_and_missing_ticket_rejected',False)]:
+            with self.subTest(field=field):
+                changed={**receipt,'private_lan_validation':{**receipt['private_lan_validation'],field:value}}
+                with self.assertRaisesRegex(ValueError,'private LAN evidence'):
+                    verify_lan_evidence(index,changed)
 
     def test_archive_tamper(self):
         with tempfile.TemporaryDirectory() as tmp:

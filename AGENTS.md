@@ -1,0 +1,8 @@
+# Kairo Studio development
+
+- Inspect the active branch and worktree before editing or pulling. Keep user changes in place and use an isolated checkout for release qualification. Review earlier PRs for stacked or duplicate changes before merging.
+- Use the GitHub connector for repository operations when shell DNS is unavailable. Use GitHub Actions for builds, CTest, sanitizers, and release artifacts. Inspect failed job logs and artifacts for the exact PR head. Preserve failing checks and rerun after a fix.
+- Materialize sibling revisions from `workspace.lock` with `scripts/materialize_workspace_lock.sh` and verify them with `scripts/verify_workspace_lock.sh`. Use the same compiler, CMake preset, and module scanner as the matching CI lane. Keep C++ module build products local to that build.
+- Follow [the Studio release candidate guide](docs/STUDIO_RELEASE_CANDIDATE_GUIDE.md). Verify the archive and receipt against the exact commit. On an interactive Apple Silicon Mac, use Metal and run `scripts/qualify_full_catalog.py --export` against the installed copy. Save the report, logs, and every exported game. Record interactive playtesting and physical two-device LAN separately.
+- Use Apple `container` for local Linux isolation on Apple Silicon. Keep trust material and test saves out of Git. Bind LAN hosting only to an explicit private IPv4 interface and use the invitation-pinned TLS path.
+- Before merging a release stack, check the exact Linux, macOS, and Windows jobs and artifacts. Follow the user's requested commit and push authorization. Update local refs without replacing a dirty checkout.

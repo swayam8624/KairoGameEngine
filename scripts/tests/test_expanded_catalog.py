@@ -1,4 +1,4 @@
-"""Validate all 22 authoring starters and replay the four new worlds."""
+"""Validate all 24 authoring starters and replay the four new worlds."""
 import hashlib
 from pathlib import Path
 import shutil
@@ -18,7 +18,7 @@ def inventory(root):
 
 class ExpandedCatalogTests(unittest.TestCase):
     def test_every_catalog_entry_is_a_distinct_project_and_source_is_unchanged(self):
-        self.assertEqual(len(TEMPLATES), 22)
+        self.assertEqual(len(TEMPLATES), 24)
         self.assertEqual(len({t.key for t in TEMPLATES}), len(TEMPLATES))
         sources = {t.sample for t in TEMPLATES if t.sample}
         before = {name: inventory(ROOT / 'Samples' / name) for name in sources}

@@ -1,0 +1,5 @@
+{"format":"kairo.trace.v1","scenario":"gate","step_hz":10}
+{"state":{"kills":0,"lives":3,"lost":false,"shots":0,"won":false},"tick":0}
+{"state":{"kills":0,"lives":3,"lost":false,"shots":1,"won":false},"tick":1}
+{"state":{"kills":0,"lives":3,"lost":false,"shots":2,"won":false},"tick":2}
+{"state":{"kills":1,"lives":3,"lost":false,"shots":3,"won":true},"tick":3}
