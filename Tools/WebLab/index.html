@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<!--@LICENSE-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1015">
+<meta name="description" content="Play, edit and export six games in Kairo Engine. Check a winning replay, then share a standalone HTML game or take the project into native Kairo.">
+<title>Kairo Engine · Web Lab</title>
+<style>/*@STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 8 10 3v30l-8-5Z M13 12 30 2v9L13 22Z M13 25l8-5 13 8-8 5Z"/></svg>
+      KAIRO<span>Web Lab</span>
+    </div>
+    <nav>
+      <a id="github" target="_blank" rel="noopener" href="https://github.com/swayam8624/KairoGameEngine"><i data-icon="github"></i><span>GitHub</span></a>
+      <button id="open"><i data-icon="open"></i>Open</button>
+      <input type="file" accept=".klab,text/plain" id="file" hidden>
+      <button id="export" class="bright"><i data-icon="export"></i>Export</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="titlebar">
+    <div class="picker">
+      <button id="projectName" aria-haspopup="true" aria-expanded="false" title="Switch game"><span>Cloudbreak Pass</span><i data-icon="down"></i></button>
+      <div id="projects" class="popover" hidden></div>
+    </div>
+    <div class="modes" aria-label="Workspace">
+      <button id="play"><i data-icon="play"></i>Play</button>
+      <button id="edit"><i data-icon="pencil"></i>Edit</button>
+      <button id="replay"><i data-icon="replay"></i>Replay</button>
+    </div>
+  </div>
+  <div class="workspace">
+    <div class="viewport" id="viewport">
+      <div class="screen" id="screen">
+        <canvas id="world" width="720" height="470" tabindex="0" aria-label="Game board. Navigate with arrow keys and press Enter to interact."></canvas>
+        <div id="hud"></div>
+        <div class="overlayButtons">
+          <button id="sound" aria-label="Enable sound" title="Enable sound"><i data-icon="muted"></i></button>
+          <button id="expand" aria-label="Toggle large view" title="Toggle large view"><i data-icon="expand"></i></button>
+        </div>
+        <div id="story" hidden></div>
+        <div id="ending" hidden></div>
+        <div id="notice" role="status" hidden></div>
+      </div>
+      <div id="transport"></div>
+    </div>
+    <aside id="panel" aria-label="Project controls"></aside>
+  </div>
+  <div class="foot">
+    <span id="check" role="status"></span>
+    <div><button id="guide"><i data-icon="book"></i>Guide</button>
+    <button id="share"><i data-icon="link"></i>Share project</button></div>
+  </div>
+  <div class="signature"><span>Kairo Engine · Developer preview</span><div class="group"><button id="pilot">Studio pilot</button><a href="https://github.com/swayam8624/KairoGameEngine/issues/new" target="_blank" rel="noopener">Give feedback</a></div></div>
+</main>
+<dialog id="dialog"><form method="dialog"><button aria-label="Close dialog" id="close"><i data-icon="close"></i></button></form><div id="dialogBody"></div></dialog>
+<noscript>Enable JavaScript to run Kairo Web Lab.</noscript>
+<script id="payload" type="application/octet-stream">@PAYLOAD@</script>
+<script>/*@RUNTIME*/</script>
+<script>/*@ART*/</script>
+<script>/*@APP*/</script>
+</body>
+</html>
