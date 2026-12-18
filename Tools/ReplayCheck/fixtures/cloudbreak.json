@@ -1,0 +1,7 @@
+{
+  "scenario": "defense",
+  "step_hz": 10,
+  "samples": 211,
+  "always": {"lives": 3, "rejected": 0},
+  "final": {"won": true, "ended": true, "defeated": 27}
+}
